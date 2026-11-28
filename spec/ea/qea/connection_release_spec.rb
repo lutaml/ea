@@ -37,8 +37,9 @@ RSpec.describe "QEA database connection release" do
     expect(open_handles_for(copy)).to be_empty
   end
 
-  it "allows deleting the file right after loading" do
+  it "allows deleting the file after loading" do
     database = Ea.parse(copy)
+    expect(database.objects).not_to be_empty
 
     expect { File.delete(copy) }.not_to raise_error
     expect(File.exist?(copy)).to be(false)

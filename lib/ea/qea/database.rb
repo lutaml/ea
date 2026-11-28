@@ -16,9 +16,6 @@ module Ea
     #   classes = database.objects.find_by_type("Class")
     #   obj = database.find_object(123)
     class Database
-      # @return [Hash<Symbol, Array>] Collections of records by name
-      attr_reader :collections
-
       # @return [String] Path to the QEA file
       attr_reader :qea_path
 
@@ -26,7 +23,18 @@ module Ea
         @qea_path = qea_path
         @connection = connection
         @collections = {}
+        @deferred = {}
         @mutex = Mutex.new
+      end
+
+      # Collections of records by name. Resolves every deferred table
+      # first: direct-hash readers (lint rules, the SVG emitter) must
+      # observe the complete data, same as before lazy tables existed.
+      #
+      # @return [Hash<Symbol, Array>] loaded collections
+      def collections
+        resolve_all!
+        @collections
       end
 
       # Set database connection
@@ -97,6 +105,29 @@ module Ea
         end
       end
 
+      # Register a lazy table load: the block resolves the collection
+      # on first access. Keeps row models out of memory for tables a
+      # consumer never touches (e.g. the diagram trio on the render
+      # path), and defers the model-instantiation cost (the dominant
+      # share of load time) until the data is actually read.
+      #
+      # @param name [Symbol] collection name
+      # @param loader [Proc] resolves to the record Array when called
+      # @return [void]
+      def defer_collection(name, &loader)
+        @mutex.synchronize do
+          @deferred[name.to_sym] = loader
+        end
+      end
+
+      # Collections resolved so far — the observability counterpart of
+      # {#collection_names} for deferred loading.
+      #
+      # @return [Array<Symbol>] sorted names of loaded collections
+      def loaded_collection_names
+        @mutex.synchronize { @collections.keys.sort }
+      end
+
       COLLECTION_ACCESSORS = %i[
         attributes operations operation_params connectors packages
         diagrams diagram_objects diagram_links object_constraints
@@ -143,8 +174,7 @@ module Ea
         name = TABLE_TO_COLLECTION[table_name]
         return [] unless name
 
-        records = @collections[name]
-        return [] unless records
+        records = fetch(name)
 
         # t_object is wrapped in ObjectRepository — call .all to
         # get the plain Array that validators expect.
@@ -153,7 +183,7 @@ module Ea
 
       COLLECTION_ACCESSORS.each do |name|
         define_method(name) do
-          @collections[name] || []
+          fetch(name)
         end
       end
 
@@ -163,9 +193,7 @@ module Ea
       def objects
         return @objects if defined?(@objects)
 
-        @objects = Repositories::ObjectRepository.new(
-          @collections[:objects] || []
-        )
+        @objects = Repositories::ObjectRepository.new(fetch(:objects))
       end
 
       # Get statistics for all collections
@@ -181,6 +209,7 @@ module Ea
       #   #   ...
       #   # }
       def stats
+        resolve_all!
         @collections.each_with_object({}) do |(name, records), hash|
           hash[name.to_s] = records.size
         end
@@ -190,6 +219,7 @@ module Ea
       #
       # @return [Integer] Total record count
       def total_records
+        resolve_all!
         @collections.values.sum(&:size)
       end
 
@@ -309,17 +339,34 @@ module Ea
       #
       # @return [Boolean] true if no collections loaded
       def empty?
-        @collections.empty? || total_records.zero?
+        total_records.zero?
       end
 
       # Get collection names
       #
-      # @return [Array<Symbol>] Array of collection names
+      # @return [Array<Symbol>] Array of collection names, including
+      # tables registered but not yet loaded
       def collection_names
-        @collections.keys
+        (@collections.keys + @deferred.keys).sort
       end
 
-      # Freeze all collections to make database immutable
+      # Freeze loaded collections (records immutable) without forcing
+      # deferred tables and without freezing the container itself —
+      # internal lazy state (table resolution, lookup-index memoization)
+      # keeps working after seal. The loader seals instead of freezing
+      # so a sealed container can still answer accesses for tables it
+      # has not touched yet.
+      #
+      # @return [self]
+      def seal
+        @collections.each_value(&:freeze)
+        self
+      end
+
+      # Freeze everything: resolve all deferred tables, build all
+      # lookup indexes, freeze the collections and the container.
+      # Consumers wanting a hard-frozen database call this explicitly;
+      # the loader uses #seal to keep lazy resolution available.
       #
       # @return [self]
       def freeze
@@ -330,6 +377,30 @@ module Ea
       end
 
       private
+
+      # Resolve one collection, loading a deferred table on first
+      # access. Resolution is single-shot and deterministic; the
+      # mutex keeps concurrent first accesses from double-loading.
+      #
+      # @param name [Symbol] collection name
+      # @return [Array, Repositories::ObjectRepository] the records
+      def fetch(name)
+        @mutex.synchronize do
+          loader = @deferred.delete(name)
+          @collections[name] = loader.call.freeze if loader
+          @collections[name] || []
+        end
+      end
+
+      # Resolve every deferred table. Used by whole-database readers
+      # (stats, total_records, collections) whose answers are defined
+      # over the complete data.
+      #
+      # @return [void]
+      def resolve_all!
+        names = @mutex.synchronize { @deferred.keys.dup }
+        names.each { |name| fetch(name) }
+      end
 
       # @param name [String] SQL identifier from the EA schema
       # @return [String] double-quoted, escaped identifier
