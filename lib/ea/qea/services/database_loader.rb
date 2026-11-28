@@ -98,6 +98,13 @@ module Ea
 
         # Load entire database
         #
+        # Tables register as deferred loads rather than materializing
+        # up front: row-model instantiation dominates load cost, and
+        # consumers that never touch a table (the diagram trio on the
+        # klass-table path) no longer pay for it. First access loads
+        # through a reopened connection — nothing keeps the file
+        # handle open (a persistent handle locks the file on Windows).
+        #
         # @return [Database] Populated database instance
         # @raise [Errno::ENOENT] if QEA file not found
         # @raise [SQLite3::Exception] if database access fails
@@ -106,16 +113,20 @@ module Ea
           db = @connection.connection
 
           database = Database.new(@qea_path, db)
-          # Kept for on-demand blob fetches after load (the connection
-          # itself closes in ensure; Database reopens per fetch).
+          # Kept for on-demand blob fetches and deferred table loads
+          # after load (the connection itself closes in ensure;
+          # Database reopens per fetch/resolve).
           database.blob_connection = @connection
 
           @config.enabled_tables.each do |table_def|
-            records = load_table_records(db, table_def)
-            database.add_collection(table_def.collection_name, records)
+            database.defer_collection(table_def.collection_name) do
+              @connection.with_connection do |live|
+                load_table_records(live, table_def)
+              end
+            end
           end
 
-          database.freeze
+          database.seal
         ensure
           # All tables are in memory; nothing keeps the handle open, and
           # an open handle locks the file on Windows. Blob fetches go

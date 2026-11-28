@@ -209,9 +209,11 @@ RSpec.describe Ea::Qea::Services::DatabaseLoader do
         )
       end
 
-      it "freezes the returned database" do
+      it "seals the returned database (collections frozen, tables lazy)" do
         database = test_loader.load
-        expect(database).to be_frozen
+        expect(database).not_to be_frozen
+        expect(database.collections[:objects]).to be_frozen
+        expect(database.collections[:packages]).to be_frozen
       end
 
       it "loads correct number of objects" do
@@ -224,13 +226,14 @@ RSpec.describe Ea::Qea::Services::DatabaseLoader do
         expect(database.packages.count).to eq(1)
       end
 
-      it "calls progress callback" do
+      it "calls progress callback when tables resolve" do
         progress_calls = []
         test_loader.on_progress do |table, current, total|
           progress_calls << { table: table, current: current, total: total }
         end
 
-        test_loader.load
+        database = test_loader.load
+        database.stats
         expect(progress_calls).not_to be_empty
       end
 

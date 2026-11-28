@@ -574,9 +574,9 @@ RSpec.describe Ea::Qea::Database do
       expect(db.image_blob(1)).to be_nil
     end
 
-    it "fetches the blob from disk through a frozen database" do
+    it "fetches the blob from disk through a sealed database" do
       db = load_blob_free
-      expect(db).to be_frozen
+      expect(db.collections[:images]).to be_frozen
       expect(db.image_blob(1)).to eq("\x01\x02\x03EMF-PROBE-BYTES\x04".b)
     end
 

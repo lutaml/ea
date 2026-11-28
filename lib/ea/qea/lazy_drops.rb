@@ -183,9 +183,8 @@ module Ea
       # The Loaded graph shape the table renders consume. Classes are
       # constructed per package on demand and memoized on the
       # context's caches; the database stays the single source.
-      class LazyGraph < Struct.new(:parser, :uml_document, :drop_options,
-                                   :xmi_id_index, keyword_init: true)
-      end
+      LazyGraph = Struct.new(:parser, :uml_document, :drop_options,
+                             :xmi_id_index, keyword_init: true)
 
       # Document facade answering RootDrop's reads: name + packages.
       class LazyDocument
@@ -236,26 +235,26 @@ module Ea
 
         def classes
           @context.database.objects_in_package(@package.package_id)
-                 .select(&:uml_class?)
-                 .map { |row| @context.klass_for(row.ea_object_id) }
-                 .compact
+                  .select(&:uml_class?)
+                  .map { |row| @context.klass_for(row.ea_object_id) }
+                  .compact
         end
 
         def enums
           @context.database.objects_in_package(@package.package_id)
-                 .select(&:enumeration?)
-                 .filter_map { |row| @context.enum_for(row.ea_object_id) }
+                  .select(&:enumeration?)
+                  .filter_map { |row| @context.enum_for(row.ea_object_id) }
         end
 
         def data_types
           @context.database.objects_in_package(@package.package_id)
-                 .select(&:data_type?)
-                 .filter_map { |row| @context.data_type_for(row.ea_object_id) }
+                  .select(&:data_type?)
+                  .filter_map { |row| @context.data_type_for(row.ea_object_id) }
         end
 
         def packages
           @context.database.child_packages_for(@package.package_id)
-                 .map { |row| LazyPackage.new(@context, row) }
+                  .map { |row| LazyPackage.new(@context, row) }
         end
 
         def diagrams
@@ -439,21 +438,18 @@ module Ea
           context = @context
           database = context.database
 
-          database.objects.all.each do |object|
-            next unless object.ea_guid
+          guid = Ea::GuidFormat.xmi_id_to_ea_guid(xmi_id)
+          object = guid && database.find_object_by_guid(guid)
+          return unless object
 
-            next unless Ea::GuidFormat.ea_guid_to_xmi_id(object.ea_guid) == xmi_id
-
-            return case object
-                   when ->(o) { o.uml_class? || o.interface? }
-                     context.klass_for(object.ea_object_id)
-                   when lambda(&:enumeration?)
-                     context.enum_for(object.ea_object_id)
-                   when lambda(&:data_type?)
-                     context.data_type_for(object.ea_object_id)
-                   end
+          case object
+          when ->(o) { o.uml_class? || o.interface? }
+            context.klass_for(object.ea_object_id)
+          when lambda(&:enumeration?)
+            context.enum_for(object.ea_object_id)
+          when lambda(&:data_type?)
+            context.data_type_for(object.ea_object_id)
           end
-          nil
         end
       end
     end
