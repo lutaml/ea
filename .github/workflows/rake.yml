@@ -49,7 +49,8 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      needs.rake.result == 'success'
+      needs.rake.result == 'success' &&
+      !startsWith(github.event.head_commit.message, 'Bump version')
     runs-on: ubuntu-latest
     permissions:
       actions: write
