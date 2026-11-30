@@ -2,7 +2,12 @@
 
 source "https://rubygems.org"
 
-gemspec
+# Root-level glob: bundler's path-source default ({,*,*/*}.gemspec) also
+# matches nested gemspecs, and its deepest-first index lets a git
+# worktree checkout (e.g. wt-xmi-slicer) override the root gem's spec —
+# which made every dev bundle load the worktree's stale lib instead of
+# this checkout's.
+gemspec glob: "*.gemspec"
 
 # Sibling checkouts override the published gems when present next door
 # (monorepo-style development — same convention as lutaml-uml). One

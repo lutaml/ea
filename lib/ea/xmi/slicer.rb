@@ -254,10 +254,18 @@ module Ea
           end
         end
 
-        # One shared frozen copy per distinct string content. The pool
-        # is write-only per pass; fetch-else-store keeps repeats O(1).
+        # One shared frozen copy per distinct string content, stored
+        # as both key and value so the pool retains a single string
+        # object per entry (a fresh-key + frozen-dup pair would keep
+        # every duplicate alive). The pool is write-only per pass;
+        # fetch-else-store keeps repeats O(1).
         def pooled(s)
-          @strpool.fetch(s) { @strpool[s] = -s }
+          got = @strpool[s]
+          got || begin
+            f = -s
+            @strpool[f] = f
+            f
+          end
         end
       end
 
