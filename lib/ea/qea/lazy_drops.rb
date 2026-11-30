@@ -23,9 +23,11 @@ module Ea
         # @param database [Database] loaded QEA database
         # @param guidance [Object, nil] guidance document for the drops
         # @return [Context] the lazy per-class drop context
-        def for(database, guidance: nil)
+        def for(database, guidance: nil, klass_cache_cap: nil)
           require_uml!
-          Context.new(database, guidance)
+          Context.new(database, guidance,
+                      klass_cache_cap: klass_cache_cap ||
+                        Context::DEFAULT_KLASS_CACHE_CAP)
         end
 
         # Load a .qea file and return the parsed-source shape the
@@ -35,10 +37,12 @@ module Ea
         # @param qea_path [String] path to the .qea file
         # @param guidance [Object, nil] guidance document
         # @return [ParsedResult]
-        def parsed(qea_path, guidance: nil)
+        def parsed(qea_path, guidance: nil, klass_cache_cap: nil)
           require_uml!
           database = Services::DatabaseLoader.new(qea_path).load
-          context = Context.new(database, guidance)
+          context = Context.new(database, guidance,
+                                klass_cache_cap: klass_cache_cap ||
+                                  Context::DEFAULT_KLASS_CACHE_CAP)
           ParsedResult.new(
             parser: context.parser,
             xmi_id_index: context.xmi_id_index,
@@ -53,10 +57,12 @@ module Ea
         # @param qea_path [String] path to the .qea file
         # @param guidance [Object, nil] guidance document
         # @return [LazyGraph]
-        def parsed_graph(qea_path, guidance: nil)
+        def parsed_graph(qea_path, guidance: nil, klass_cache_cap: nil)
           require_uml!
           database = Services::DatabaseLoader.new(qea_path).load
-          context = Context.new(database, guidance)
+          context = Context.new(database, guidance,
+                                klass_cache_cap: klass_cache_cap ||
+                                  Context::DEFAULT_KLASS_CACHE_CAP)
           LazyGraph.new(
             parser: context.parser,
             uml_document: LazyDocument.new(context),
@@ -81,11 +87,19 @@ module Ea
       # first request and cached by their XMI id; packages are
       # wrappers over the database indexes, not materialized trees.
       class Context
+        # Long compiles render each klass table once, so an
+        # insertion-ordered LRU bound on the class graph trades
+        # re-transformation of evicted entries for bounded memory.
+        # 0 disables the cap (hold every class — measurement mode).
+        DEFAULT_KLASS_CACHE_CAP = 1024
+
         attr_reader :database, :guidance, :lookup
 
-        def initialize(database, guidance = nil)
+        def initialize(database, guidance = nil,
+                       klass_cache_cap: DEFAULT_KLASS_CACHE_CAP)
           @database = database
           @guidance = guidance
+          @klass_cache_cap = klass_cache_cap
           @klass_cache = {}
           @lookup = QeaLookup.new(database)
           @class_transformer = Factory::ClassTransformer.new(database)
@@ -112,11 +126,16 @@ module Ea
           return nil unless object
 
           xmi_id = object_xmi_id(object)
-          cache_hit = @klass_cache[xmi_id]
-          return cache_hit if cache_hit
+          if (cache_hit = @klass_cache[xmi_id])
+            @klass_cache[xmi_id] = @klass_cache.delete(xmi_id)
+            return cache_hit
+          end
 
           klass = @class_transformer.transform(object)
-          @klass_cache[xmi_id] = klass if klass
+          if klass
+            @klass_cache[xmi_id] = klass
+            evict_lru
+          end
           klass
         end
 
@@ -177,6 +196,15 @@ module Ea
         def data_type_for(ea_object_id)
           object = database.find_object(ea_object_id)
           object && Factory::DataTypeTransformer.new(database).transform(object)
+        end
+
+        private
+
+        # The insertion-ordered Hash makes oldest-first eviction O(1).
+        def evict_lru
+          return unless @klass_cache_cap&.positive?
+
+          @klass_cache.shift while @klass_cache.size > @klass_cache_cap
         end
       end
 

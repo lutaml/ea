@@ -183,3 +183,36 @@ RSpec.describe "Ea::Qea::LazyDrops.parsed_graph" do
     expect(all_classes.all?(Lutaml::Uml::UmlClass)).to be true
   end
 end
+
+RSpec.describe "Ea::Qea::LazyDrops klass cache cap" do
+  let(:qea_path) { File.expand_path("../../../examples/qea/basic.qea", __dir__) }
+
+  def all_classes(graph)
+    walk = lambda do |package|
+      package.classes + package.packages.flat_map { |child| walk.call(child) }
+    end
+    graph.uml_document.packages.flat_map { |package| walk.call(package) }
+  end
+
+  it "returns the same instance within the default cap" do
+    graph = Ea::Qea::LazyDrops.parsed_graph(qea_path)
+    first = all_classes(graph).first
+
+    expect(all_classes(graph).first).to equal(first)
+  end
+
+  it "evicts and re-constructs past an explicit cap" do
+    graph = Ea::Qea::LazyDrops.parsed_graph(qea_path, klass_cache_cap: 5)
+    all_classes(graph)
+    evicted = all_classes(graph).first
+
+    expect(evicted).not_to equal(all_classes(graph).first)
+  end
+
+  it "disables the cap with 0" do
+    graph = Ea::Qea::LazyDrops.parsed_graph(qea_path, klass_cache_cap: 0)
+    first = all_classes(graph).first
+
+    expect(all_classes(graph).first).to equal(first)
+  end
+end
