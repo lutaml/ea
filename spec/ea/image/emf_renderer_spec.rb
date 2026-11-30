@@ -51,12 +51,11 @@ RSpec.describe Ea::Image::EmfRenderer do
       skip "no image in fixture" unless image
       skip "emfsvg not installed" unless described_class.available?
 
-      # The current emf gem version doesn't parse this specific EMF
-      # variant (signature=1 expected, header layout differs). When
-      # upstream emfsvg supports it, this will produce an SVG string.
-      # Until then, we expect graceful nil.
+      # The converter either bails (nil, unsupported EMF variant) or
+      # produces SVG — with or without an XML declaration prefix,
+      # depending on the emfsvg toolchain version.
       result = described_class.render(image.bytes)
-      expect(result).to be_nil.or(start_with("<svg"))
+      expect(result).to be_nil.or(start_with("<?xml")).or(start_with("<svg"))
     end
   end
 end
