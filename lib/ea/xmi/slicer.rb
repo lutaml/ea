@@ -134,6 +134,12 @@ module Ea
       # --- pass one: index id-bearing containers and their references --
 
       class IndexHandler < ::Moxml::SAX::Handler
+        # Shared frozen empty for nodes created outside links blocks:
+        # links_refs only ever receives appends for the node itself
+        # while it opens inside a links block, so a shared empty is
+        # safe for every other node (hundreds of thousands of them).
+        EMPTY_REFS = [].freeze
+
         attr_reader :nodes
 
         def initialize
@@ -143,6 +149,12 @@ module Ea
           @refs_off = 0
           @events = 0
           @links_depth = 0
+          # Interned strings: element tags, xmi:type values, ids,
+          # parent ids and refs are all highly repetitive across a
+          # large export; pooling replaces per-occurrence fresh
+          # strings (hundreds of MB on a 98MB model) with shared
+          # frozen copies.
+          @strpool = {}
         end
 
         # Only gated containers become nodes (packagedElement in the
@@ -155,6 +167,7 @@ module Ea
         # the enclosing container's reference set instead.
         def on_start_element(name, attributes = {}, _namespaces = {})
           Slicer.gc_when_bloated if (@events += 1) % 50_000 == 0
+          name = pooled(name)
           @section << section_for(name, @section.last)
           @refs_off += 1 if name == "links"
           @links_depth += 1 if name == "links"
@@ -167,9 +180,9 @@ module Ea
             # ancestry and both occurrences' references; the entry
             # usually carries the name.
             existing.name ||= attributes["name"]
-            existing.xmi_type ||= attributes["xmi:type"]
+            existing.xmi_type ||= pooled(attributes["xmi:type"]) if attributes["xmi:type"]
             collect_refs(attributes, existing.refs)
-            @stack << [id, existing.refs]
+            @stack << [pooled(id), existing.refs]
             return
           end
           # the parent is the nearest id-bearing element already on the
@@ -180,17 +193,18 @@ module Ea
                  else
                    (@stack.last ? @stack.last[1] : [])
                  end
-          @stack << [is_node ? id : nil, refs]
+          @stack << [is_node ? pooled(id) : nil, refs]
           unless is_node
             collect_refs(attributes, refs)
             return
           end
 
           node = Node.new(
-            id: id, tag: name,
-            xmi_type: attributes["xmi:type"], name: attributes["name"],
+            id: id = pooled(id), tag: name,
+            xmi_type: attributes["xmi:type"] && pooled(attributes["xmi:type"]),
+            name: attributes["name"],
             parent_id: parent, section: @section.last, refs: refs,
-            links_refs: []
+            links_refs: @links_depth.positive? ? [] : EMPTY_REFS
           )
           @nodes[id] = node
           collect_refs(attributes, node.refs)
@@ -236,8 +250,14 @@ module Ea
           return if @refs_off.positive?
 
           attributes.each_value do |v|
-            refs << v if v.is_a?(String) && v.match?(EA_ID_RE)
+            refs << pooled(v) if v.is_a?(String) && v.match?(EA_ID_RE)
           end
+        end
+
+        # One shared frozen copy per distinct string content. The pool
+        # is write-only per pass; fetch-else-store keeps repeats O(1).
+        def pooled(s)
+          @strpool.fetch(s) { @strpool[s] = -s }
         end
       end
 
