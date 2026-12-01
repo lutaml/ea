@@ -107,11 +107,14 @@ module Ea
         end
 
         # The drop-options contract shared by every drop: the QEA
-        # lookup answers the cross-reference surface; there is no
-        # xmi_root_model to walk (the drops tolerate its absence).
+        # lookup answers the cross-reference surface; the root-model
+        # stand-in carries the EA XMI export root name so
+        # KlassDrop#absolute_path reproduces the path shape the
+        # guidance files pin classes by.
         def drop_options
           {
             lookup: lookup,
+            xmi_root_model: RootModelFacade.new,
             with_gen: true,
             with_absolute_path: true
           }
@@ -298,11 +301,15 @@ module Ea
 
       # Stand-in for the xmi gem's root model: the klass-table cache
       # reads only its model name (to strip a leading path segment).
+      # The name must match the EA XMI export convention ("EA_Model"),
+      # because guidance files pin classes by the absolute path the
+      # XMI-shaped drops produce - e.g.
+      # "::EA_Model::Model::CityGML::Building::Building".
       class RootModelFacade
         Model = Struct.new(:name, keyword_init: true)
 
         def model
-          Model.new(name: "EA Model")
+          Model.new(name: "EA_Model")
         end
       end
 

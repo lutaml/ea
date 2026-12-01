@@ -22,11 +22,15 @@ module Ea
           end
         end
 
-        Endpoint = Struct.new(:idref, keyword_init: true)
-
         # Read-only dependency reference exposing the name/client/
         # supplier surface DependencyDrop consumes.
         DependencyRef = Struct.new(:name, :client, :supplier, keyword_init: true)
+
+        # Chain-iterable package reference for KlassDrop#absolute_path:
+        # each hop exposes the id the next hop resolves plus the name
+        # the path accumulates, mirroring the Sparx packaged-element
+        # wrapper the XMI-shaped LookupService returns.
+        ParentElement = Struct.new(:id, :name, keyword_init: true)
 
         def initialize(database)
           @database = database
@@ -42,13 +46,17 @@ module Ea
           names[xmi_id]
         end
 
-        # The name of the package directly containing the element.
+        # The package directly containing the element, as a
+        # chain-iterable reference: KlassDrop#absolute_path feeds the
+        # returned id back in to walk the full package ancestry.
         def find_upper_level_packaged_element(klass_id)
-          object = object_by_xmi_id(klass_id)
-          return object_package_name(object) if object
+          package = parent_package_of(klass_id)
+          return nil unless package&.ea_guid
 
-          package = package_by_xmi_id(klass_id)
-          parent_name_for(package)
+          ParentElement.new(
+            id: Ea::GuidFormat.ea_guid_to_xmi_id(package.ea_guid),
+            name: package.name
+          )
         end
 
         def find_packaged_element_by_id(_id)
@@ -65,6 +73,16 @@ module Ea
 
         def get_package_name(package)
           package&.name
+        end
+
+        def parent_package_of(id)
+          object = object_by_xmi_id(id)
+          if object
+            database.find_package(object.package_id)
+          else
+            package = package_by_xmi_id(id)
+            package && database.find_package(package.parent_id)
+          end
         end
 
         # Sparx-shaped connector reference for the drop surface.
