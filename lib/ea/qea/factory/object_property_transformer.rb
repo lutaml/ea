@@ -32,11 +32,11 @@ module Ea
           return nil unless ea_property
           return nil unless ea_property.property
 
-          Lutaml::Uml::TaggedValue.new.tap do |tag|
-            tag.name = ea_property.property
-            tag.value = ea_property.value || ""
-            tag.notes = format_notes(ea_property)
-          end
+          Lutaml::Uml::TaggedValue.instantiate(
+            name: ea_property.property,
+            value: ea_property.value || "",
+            notes: format_notes(ea_property)
+          )
         end
 
         private

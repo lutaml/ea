@@ -8,11 +8,10 @@ module Ea
           return nil if ea_object.nil?
           return nil unless transformable?(ea_object)
 
-          Lutaml::Uml::UmlClass.new.tap do |klass|
-            assign_basic_properties(klass, ea_object)
-            assign_features(klass, ea_object)
-            assign_relationships(klass, ea_object)
-          end
+          fields = basic_fields(ea_object)
+          fields.merge!(feature_fields(ea_object))
+          fields.merge!(relationship_fields(ea_object))
+          Lutaml::Uml::UmlClass.instantiate(fields)
         end
 
         private
@@ -21,54 +20,45 @@ module Ea
           ea_object.uml_class? || ea_object.interface?
         end
 
-        def assign_basic_properties(klass, ea_object)
-          klass.name = ea_object.name
-          klass.xmi_id = normalize_guid_to_xmi_format(ea_object.ea_guid, "EAID")
-          klass.is_abstract = ea_object.abstract?
-          klass.type = "Class"
-          klass.visibility = map_visibility(ea_object.visibility)
-          assign_stereotypes(klass, ea_object)
-          assign_definition(klass, ea_object)
-        end
-
-        def assign_stereotypes(klass, ea_object)
+        def basic_fields(ea_object)
+          fields = {
+            name: ea_object.name,
+            xmi_id: normalize_guid_to_xmi_format(ea_object.ea_guid, "EAID"),
+            is_abstract: ea_object.abstract?,
+            type: "Class",
+            visibility: map_visibility(ea_object.visibility)
+          }
           stereotypes = build_stereotypes(ea_object)
-          klass.stereotype = stereotypes unless stereotypes.empty?
+          fields[:stereotype] = stereotypes unless stereotypes.empty?
+          fields[:definition] = normalize_note(ea_object.note) unless ea_object.note.nil? || ea_object.note.empty?
+          fields
         end
 
-        def assign_definition(klass, ea_object)
-          return if ea_object.note.nil? || ea_object.note.empty?
-
-          klass.definition = normalize_note(ea_object.note)
+        def feature_fields(ea_object)
+          tagged = load_tagged_values(ea_object.ea_guid)
+          tagged += load_object_properties(ea_object.ea_object_id)
+          {
+            attributes: load_all_attributes(ea_object),
+            operations: load_operations(ea_object.ea_object_id),
+            constraints: load_constraints(ea_object.ea_object_id),
+            tagged_values: tagged
+          }
         end
 
-        def assign_features(klass, ea_object)
-          klass.attributes = load_all_attributes(ea_object)
-          assign_feature_collections(klass, ea_object)
-        end
-
-        def assign_feature_collections(klass, ea_object)
-          klass.operations = load_operations(ea_object.ea_object_id)
-          klass.constraints = load_constraints(ea_object.ea_object_id)
-          klass.tagged_values = load_tagged_values(ea_object.ea_guid)
-          klass.tagged_values.concat(
-            load_object_properties(ea_object.ea_object_id)
-          )
-        end
-
-        def assign_relationships(klass, ea_object)
+        def relationship_fields(ea_object)
           gen_builder = GeneralizationBuilder.new(database)
           assoc_builder = AssociationBuilder.new(database)
 
-          klass.generalization = gen_builder.load_generalization(
-            ea_object.ea_object_id
-          )
-          klass.association_generalization = gen_builder
-                                             .load_association_generalizations(ea_object.ea_object_id)
-
-          klass.associations = assoc_builder.load_class_associations(
-            ea_object.ea_object_id, ea_object.ea_guid
-          )
+          {
+            generalization: gen_builder.load_generalization(
+              ea_object.ea_object_id
+            ),
+            association_generalization: gen_builder
+                                        .load_association_generalizations(ea_object.ea_object_id),
+            associations: assoc_builder.load_class_associations(
+              ea_object.ea_object_id, ea_object.ea_guid
+            )
+          }
         end
 
         def load_all_attributes(ea_object)

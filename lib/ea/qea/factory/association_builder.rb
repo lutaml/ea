@@ -48,32 +48,26 @@ module Ea
           association_xmi_id:, cardinality:, definition:,
           gen_name:, name_ns:, type_ns:, is_src: true
         )
-          Lutaml::Uml::GeneralAttribute.new.tap do |attr|
-            assign_assoc_attr_basic(attr, name, type, gen_name, definition,
-                                    name_ns, type_ns)
-            attr.xmi_id = normalize_guid_to_xmi_format(type_xmi_id, "EAID")
-            attr.association = normalize_guid_to_xmi_format(
+          Lutaml::Uml::GeneralAttribute.instantiate(
+            name: name,
+            type: type,
+            gen_name: gen_name,
+            definition: definition,
+            name_ns: name_ns,
+            type_ns: type_ns,
+            xmi_id: normalize_guid_to_xmi_format(type_xmi_id, "EAID"),
+            association: normalize_guid_to_xmi_format(
               association_xmi_id, "EAID"
-            )
-            attr.has_association = true
-            attr.id = normalize_guid_to_xmi_src_dst_format(
+            ),
+            has_association: true,
+            id: normalize_guid_to_xmi_src_dst_format(
               association_xmi_id, "EAID", is_src
-            )
-            attr.cardinality = build_cardinality(cardinality)
-          end
+            ),
+            cardinality: build_cardinality(cardinality)
+          )
         end
 
         private
-
-        def assign_assoc_attr_basic(attr, name, type, gen_name,
-                                    definition, name_ns, type_ns)
-          attr.name = name
-          attr.type = type
-          attr.gen_name = gen_name
-          attr.definition = definition
-          attr.name_ns = name_ns
-          attr.type_ns = type_ns
-        end
 
         def build_association(ea_connector, object_id, normalized_owner_xmi_id)
           is_start = ea_connector.start_object_id == object_id
@@ -92,34 +86,25 @@ module Ea
         def build_association_record(ea_connector, object_id, owner_xmi_id,
                                      owner_role, member_obj, member_role, is_start)
           cardinality_str = is_start ? ea_connector.destcard : ea_connector.sourcecard
+          member_obj_name = member_obj.name
 
-          Lutaml::Uml::Association.new.tap do |assoc|
-            assoc.xmi_id = normalize_guid_to_xmi_format(ea_connector.ea_guid,
-                                                        "EAID")
-            assign_assoc_name(assoc, ea_connector)
-            assign_association_ends(assoc, object_id, owner_xmi_id,
-                                    owner_role, member_obj, member_role)
-            assoc.member_end_type = ea_connector.connector_type&.downcase
-            assoc.member_end_cardinality = build_cardinality(cardinality_str)
-          end
-        end
+          fields = {
+            xmi_id: normalize_guid_to_xmi_format(ea_connector.ea_guid,
+                                                 "EAID"),
+            owner_end: find_object_by_id(object_id)&.name,
+            owner_end_xmi_id: owner_xmi_id,
+            owner_end_attribute_name: owner_role,
+            member_end: member_obj_name,
+            member_end_xmi_id: normalize_guid_to_xmi_format(
+              member_obj.ea_guid, "EAID"
+            ),
+            member_end_attribute_name: member_role,
+            member_end_type: ea_connector.connector_type&.downcase,
+            member_end_cardinality: build_cardinality(cardinality_str)
+          }
+          fields[:name] = ea_connector.name unless ea_connector.name.nil? || ea_connector.name.empty?
 
-        def assign_assoc_name(assoc, ea_connector)
-          return if ea_connector.name.nil? || ea_connector.name.empty?
-
-          assoc.name = ea_connector.name
-        end
-
-        def assign_association_ends(assoc, object_id, owner_xmi_id,
-                                    owner_role, member_obj, member_role)
-          assoc.owner_end = find_object_by_id(object_id)&.name
-          assoc.owner_end_xmi_id = owner_xmi_id
-          assoc.owner_end_attribute_name = owner_role
-          assoc.member_end = member_obj.name
-          assoc.member_end_xmi_id = normalize_guid_to_xmi_format(
-            member_obj.ea_guid, "EAID"
-          )
-          assoc.member_end_attribute_name = member_role
+          Lutaml::Uml::Association.instantiate(fields)
         end
 
         def resolve_member_object(ea_connector, is_start)
@@ -186,10 +171,10 @@ module Ea
           parsed = parse_cardinality(cardinality_str)
           return nil unless parsed[:min] || parsed[:max]
 
-          Lutaml::Uml::Cardinality.new.tap do |card|
-            card.min = parsed[:min]
-            card.max = parsed[:max]
-          end
+          Lutaml::Uml::Cardinality.instantiate(
+            min: parsed[:min],
+            max: parsed[:max]
+          )
         end
 
         def find_package_name(package_id)

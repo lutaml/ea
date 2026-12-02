@@ -203,10 +203,14 @@ RSpec.describe "Ea::Qea::LazyDrops klass cache cap" do
 
   it "evicts and re-constructs past an explicit cap" do
     graph = Ea::Qea::LazyDrops.parsed_graph(qea_path, klass_cache_cap: 5)
-    all_classes(graph)
-    evicted = all_classes(graph).first
+    context = graph.context
+    # through the context's klass_for — the facade memoizes instances,
+    # so the LRU's eviction is observable only at the cache layer
+    id = context.class_object_ids.first
+    first = context.klass_for(id)
+    context.class_object_ids.each { |cid| context.klass_for(cid) }
 
-    expect(evicted).not_to equal(all_classes(graph).first)
+    expect(context.klass_for(id)).not_to equal(first)
   end
 
   it "disables the cap with 0" do
