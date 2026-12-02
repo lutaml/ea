@@ -11,36 +11,30 @@ module Ea
         def transform(ea_attribute)
           return nil if ea_attribute.nil?
 
-          Lutaml::Uml::TopElementAttribute.new.tap do |attr|
-            attr.name = ea_attribute.name
-            attr.type = ea_attribute.type
-            attr.visibility = map_visibility(ea_attribute.scope)
+          # XMI uses the TYPE's XMI ID, not the attribute's ID
+          type_xmi_id = lookup_type_xmi_id(ea_attribute.classifier)
 
-            # XMI uses the TYPE's XMI ID, not the attribute's ID
-            type_xmi_id = lookup_type_xmi_id(ea_attribute.classifier)
-            attr.xmi_id = type_xmi_id || normalize_guid_to_xmi_format(
+          fields = {
+            name: ea_attribute.name,
+            type: ea_attribute.type,
+            visibility: map_visibility(ea_attribute.scope),
+            xmi_id: type_xmi_id || normalize_guid_to_xmi_format(
               ea_attribute.ea_guid, "EAID"
+            ),
+            id: normalize_guid_to_xmi_format(ea_attribute.ea_guid, "EAID"),
+            static: ea_attribute.static? ? "true" : nil,
+            is_derived: ea_attribute.derived == "1",
+            tagged_values: load_attribute_tags(ea_attribute.id)
+          }
+          if ea_attribute.lowerbound || ea_attribute.upperbound
+            fields[:cardinality] = build_cardinality(
+              ea_attribute.lowerbound,
+              ea_attribute.upperbound
             )
-
-            attr.id = normalize_guid_to_xmi_format(ea_attribute.ea_guid, "EAID")
-            attr.static = ea_attribute.static? ? "true" : nil
-            attr.is_derived = ea_attribute.derived == "1"
-
-            # Map cardinality if bounds are present
-            if ea_attribute.lowerbound || ea_attribute.upperbound
-              attr.cardinality = build_cardinality(
-                ea_attribute.lowerbound,
-                ea_attribute.upperbound
-              )
-            end
-
-            # Map definition/notes
-            attr.definition = normalize_note(ea_attribute.notes) unless
-              ea_attribute.notes.nil? || ea_attribute.notes.empty?
-
-            # Load and transform attribute tags
-            attr.tagged_values = load_attribute_tags(ea_attribute.id)
           end
+          fields[:definition] = normalize_note(ea_attribute.notes) unless ea_attribute.notes.nil? || ea_attribute.notes.empty?
+
+          Lutaml::Uml::TopElementAttribute.instantiate(fields)
         end
 
         private
@@ -64,10 +58,10 @@ module Ea
         def build_cardinality(lower, upper)
           return nil if lower.nil? && upper.nil?
 
-          Lutaml::Uml::Cardinality.new.tap do |card|
-            card.min = lower || "0"
-            card.max = upper || "*"
-          end
+          Lutaml::Uml::Cardinality.instantiate(
+            min: lower || "0",
+            max: upper || "*"
+          )
         end
 
         # Load and transform attribute tags for an attribute

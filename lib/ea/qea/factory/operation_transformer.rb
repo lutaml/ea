@@ -11,22 +11,18 @@ module Ea
         def transform(ea_operation)
           return nil if ea_operation.nil?
 
-          Lutaml::Uml::Operation.new.tap do |op|
-            op.name = ea_operation.name
-            op.return_type = ea_operation.type
-            op.visibility = map_visibility(ea_operation.scope)
-            op.xmi_id = ea_operation.ea_guid
+          fields = {
+            name: ea_operation.name,
+            return_type: ea_operation.type,
+            visibility: map_visibility(ea_operation.scope),
+            xmi_id: ea_operation.ea_guid,
+            # Parameter type string built from the operation parameters
+            parameter_type: build_parameter_type(ea_operation)
+          }
+          fields[:definition] = normalize_note(ea_operation.notes) unless ea_operation.notes.nil? || ea_operation.notes.empty?
+          fields[:stereotype] = [ea_operation.stereotype] if ea_operation.stereotype && !ea_operation.stereotype.empty?
 
-            # Build parameter type string from operation parameters
-            op.parameter_type = build_parameter_type(ea_operation)
-
-            # Map definition/notes
-            op.definition = normalize_note(ea_operation.notes) unless
-              ea_operation.notes.nil? || ea_operation.notes.empty?
-
-            # Map stereotype if present
-            op.stereotype = [ea_operation.stereotype] if ea_operation.stereotype && !ea_operation.stereotype.empty?
-          end
+          Lutaml::Uml::Operation.instantiate(fields)
         end
 
         private

@@ -68,7 +68,7 @@ module Ea
         end
 
         def to_top_element_attribute(attr)
-          Lutaml::Uml::TopElementAttribute.new(
+          Lutaml::Uml::TopElementAttribute.instantiate(
             **base_attr_hash(attr),
             is_derived: attr.is_derived == true
           )
@@ -118,12 +118,12 @@ module Ea
           parent_obj = find_object_by_id(ea_connector.end_object_id)
           return nil unless parent_obj
 
-          Lutaml::Uml::AssociationGeneralization.new.tap do |ag|
-            ag.id = normalize_guid_to_xmi_format(ea_connector.ea_guid, "EAID")
-            ag.type = "uml:Generalization"
-            ag.general = normalize_guid_to_xmi_format(parent_obj.ea_guid,
-                                                      "EAID")
-          end
+          Lutaml::Uml::AssociationGeneralization.instantiate(
+            id: normalize_guid_to_xmi_format(ea_connector.ea_guid, "EAID"),
+            type: "uml:Generalization",
+            general: normalize_guid_to_xmi_format(parent_obj.ea_guid,
+                                                  "EAID")
+          )
         end
 
         def build_generalization(object_id, current_obj)

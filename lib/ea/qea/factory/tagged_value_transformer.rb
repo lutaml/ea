@@ -26,11 +26,11 @@ module Ea
           return nil unless ea_tag
           return nil unless ea_tag.tag_name
 
-          Lutaml::Uml::TaggedValue.new.tap do |tag|
-            tag.name = ea_tag.tag_name
-            tag.value = ea_tag.parsed_value || ""
-            tag.notes = ea_tag.parsed_notes
-          end
+          Lutaml::Uml::TaggedValue.instantiate(
+            name: ea_tag.tag_name,
+            value: ea_tag.parsed_value || "",
+            notes: ea_tag.parsed_notes
+          )
         end
       end
     end

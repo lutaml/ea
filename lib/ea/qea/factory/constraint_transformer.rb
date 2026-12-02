@@ -27,20 +27,19 @@ module Ea
         def transform(ea_constraint)
           return nil unless ea_constraint
 
-          Lutaml::Uml::Constraint.new.tap do |constraint|
-            # Generate unique ID for the constraint
-            constraint.xmi_id = "constraint_#{ea_constraint.constraint_id}" if
-              ea_constraint.constraint_id
-
+          fields = {
             # Generate descriptive name from constraint body or use ID
-            constraint.name = constraint_name(ea_constraint)
-
+            name: constraint_name(ea_constraint),
             # Map constraint properties
-            constraint.body = ea_constraint.constraint
-            constraint.type = ea_constraint.constraint_type
-            constraint.weight = ea_constraint.weight&.to_s
-            constraint.status = ea_constraint.status
-          end
+            body: ea_constraint.constraint,
+            type: ea_constraint.constraint_type,
+            weight: ea_constraint.weight&.to_s,
+            status: ea_constraint.status
+          }
+          # Generate unique ID for the constraint
+          fields[:xmi_id] = "constraint_#{ea_constraint.constraint_id}" if ea_constraint.constraint_id
+
+          Lutaml::Uml::Constraint.instantiate(fields)
         end
 
         private

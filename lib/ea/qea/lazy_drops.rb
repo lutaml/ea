@@ -67,7 +67,8 @@ module Ea
             parser: context.parser,
             uml_document: LazyDocument.new(context),
             drop_options: context.drop_options,
-            xmi_id_index: context.xmi_id_index
+            xmi_id_index: context.xmi_id_index,
+            context: context
           )
         end
 
@@ -212,9 +213,12 @@ module Ea
       # constructed per package on demand and memoized on the
       # context's caches; the database stays the single source.
       LazyGraph = Struct.new(:parser, :uml_document, :drop_options,
-                             :xmi_id_index, keyword_init: true)
+                             :xmi_id_index, :context, keyword_init: true)
 
       # Document facade answering RootDrop's reads: name + packages.
+      # The package facade list is memoized — renders visit it
+      # repeatedly and re-wrapping the tree on every read dominated
+      # cache-hit traversal.
       class LazyDocument
         def initialize(context)
           @context = context
@@ -225,9 +229,9 @@ module Ea
         end
 
         def packages
-          @context.database.packages
-                  .reject { |package| parent(package) }
-                  .map { |package| LazyPackage.new(@context, package) }
+          @packages ||= @context.database.packages
+                                .reject { |package| parent(package) }
+                                .map { |package| LazyPackage.new(@context, package) }
         end
 
         private
@@ -238,7 +242,8 @@ module Ea
       end
 
       # Package facade over one t_package row: classes, enums, data
-      # types and child packages construct on demand.
+      # types and child packages construct on demand and memoize —
+      # renders traverse the same package repeatedly.
       class LazyPackage
         def initialize(context, package)
           @context = context
@@ -262,27 +267,27 @@ module Ea
         end
 
         def classes
-          @context.database.objects_in_package(@package.package_id)
-                  .select(&:uml_class?)
-                  .map { |row| @context.klass_for(row.ea_object_id) }
-                  .compact
+          @classes ||= @context.database.objects_in_package(@package.package_id)
+                               .select(&:uml_class?)
+                               .map { |row| @context.klass_for(row.ea_object_id) }
+                               .compact
         end
 
         def enums
-          @context.database.objects_in_package(@package.package_id)
-                  .select(&:enumeration?)
-                  .filter_map { |row| @context.enum_for(row.ea_object_id) }
+          @enums ||= @context.database.objects_in_package(@package.package_id)
+                             .select(&:enumeration?)
+                             .filter_map { |row| @context.enum_for(row.ea_object_id) }
         end
 
         def data_types
-          @context.database.objects_in_package(@package.package_id)
-                  .select(&:data_type?)
-                  .filter_map { |row| @context.data_type_for(row.ea_object_id) }
+          @data_types ||= @context.database.objects_in_package(@package.package_id)
+                                  .select(&:data_type?)
+                                  .filter_map { |row| @context.data_type_for(row.ea_object_id) }
         end
 
         def packages
-          @context.database.child_packages_for(@package.package_id)
-                  .map { |row| LazyPackage.new(@context, row) }
+          @packages ||= @context.database.child_packages_for(@package.package_id)
+                                .map { |row| LazyPackage.new(@context, row) }
         end
 
         def diagrams
