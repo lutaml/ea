@@ -127,7 +127,9 @@ RSpec.describe "Ea::Qea::LazyDrops plugin contract" do
   it "serves the parsed-source shape the klass-table cache consumes" do
     parsed = Ea::Qea::LazyDrops.parsed(qea_path)
 
-    expect(parsed.parser.xmi_root_model.model.name).to eq("EA Model")
+    # The EA XMI export convention: guidance files pin classes by the
+    # absolute path the XMI-shaped drops produce, rooted at "EA_Model".
+    expect(parsed.parser.xmi_root_model.model.name).to eq("EA_Model")
 
     klass_record = parsed.parser.xmi_index
                          .find_packaged_by_name_and_types(
