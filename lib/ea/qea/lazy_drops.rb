@@ -380,6 +380,10 @@ module Ea
       class IndexShim
         Record = Struct.new(:id, :name, :type, keyword_init: true)
 
+        MatchedElement = Struct.new(:id, :links, keyword_init: true)
+        LinksRef = Struct.new(:generalization, keyword_init: true)
+        GeneralizationRef = Struct.new(:id, :start, :end, keyword_init: true)
+
         def initialize(context)
           @context = context
           @by_type = nil
@@ -398,6 +402,34 @@ module Ea
 
         def find_parent(id)
           parents[id]
+        end
+
+        # The links-bearing element record LookupService#find_matched_element
+        # consumes: KlassDrop#extract_inheritance_ids walks links.generalization
+        # entries (id / start / end) and keeps those whose end is the model
+        # itself, mirroring the xmi:Extension element-entry <links> shape where
+        # each entry restates every relation touching the element with
+        # start = child, end = parent.
+        def find_element(xmi_id)
+          object = @context.lookup.object_by_xmi_id(xmi_id)
+          return nil unless object
+
+          generalizations =
+            @context.database.connectors_for_object(object.ea_object_id)
+                    .filter_map do |conn|
+              next unless conn.connector_type == "Generalization"
+
+              GeneralizationRef.new(
+                id: xmi_id_for_guid(conn.ea_guid),
+                start: object_xmi_id_for(conn.start_object_id),
+                end: object_xmi_id_for(conn.end_object_id)
+              )
+            end
+            .compact
+          MatchedElement.new(
+            id: xmi_id,
+            links: [LinksRef.new(generalization: generalizations)]
+          )
         end
 
         private
@@ -452,6 +484,19 @@ module Ea
             end
             map
           end
+        end
+
+        def xmi_id_for_guid(guid)
+          return nil unless guid
+
+          Ea::GuidFormat.ea_guid_to_xmi_id(guid)
+        end
+
+        def object_xmi_id_for(ea_object_id)
+          object = ea_object_id && @context.database.find_object(ea_object_id)
+          return nil unless object&.ea_guid
+
+          Ea::GuidFormat.ea_guid_to_xmi_id(object.ea_guid)
         end
       end
 

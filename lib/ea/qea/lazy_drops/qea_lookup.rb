@@ -166,6 +166,10 @@ module Ea
           self
         end
 
+        def object_by_xmi_id(xmi_id)
+          database.find_object_by_guid(Ea::GuidFormat.xmi_id_to_ea_guid(xmi_id))
+        end
+
         private
 
         attr_reader :database
@@ -184,13 +188,6 @@ module Ea
               map[Ea::GuidFormat.ea_guid_to_xmi_id(package.ea_guid)] = package.name
             end
             map
-          end
-        end
-
-        def object_by_xmi_id(xmi_id)
-          database.objects.all.find do |object|
-            object.ea_guid &&
-              Ea::GuidFormat.ea_guid_to_xmi_id(object.ea_guid) == xmi_id
           end
         end
 
