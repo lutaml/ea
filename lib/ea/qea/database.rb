@@ -459,6 +459,9 @@ module Ea
         @connectors_by_end.each do |id, conns|
           (@connectors_by_object[id] ||= []).concat(conns)
         end
+        # A reflexive connector (start and end on the same object) is in
+        # both indexes, so it reaches the merged list twice.
+        @connectors_by_object.each_value(&:uniq!)
       end
 
       def build_diagram_indexes

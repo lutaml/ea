@@ -94,11 +94,13 @@ module Ea
         end
 
         # Convert an EA note field (RTF when styled, plain otherwise)
-        # to normalized plain text
+        # to normalized plain text, stripped as the XMI parser reads it
+        # (a plain note's trailing newline otherwise separates a table
+        # row directive from its cell and the directive renders as text)
         # @param text [String, nil] RTF or plain note text
         # @return [String, nil] plain text with Unix line endings
         def normalize_note(text)
-          normalize_line_endings(Ea::Rtf.to_text(text))
+          normalize_line_endings(Ea::Rtf.to_text(text))&.strip
         end
 
         # Find object by ID

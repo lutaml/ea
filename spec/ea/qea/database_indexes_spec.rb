@@ -102,4 +102,30 @@ RSpec.describe Ea::Qea::Database do
       end
     end
   end
+
+  describe "#connectors_for_object" do
+    let(:reflexive) do
+      Ea::Qea::Models::EaConnector.new(
+        connector_id: 1, connector_type: "Association",
+        start_object_id: 7, end_object_id: 7, destrole: "generalizesTo"
+      )
+    end
+
+    let(:outgoing) do
+      Ea::Qea::Models::EaConnector.new(
+        connector_id: 2, connector_type: "Association",
+        start_object_id: 7, end_object_id: 9, destrole: "appearance"
+      )
+    end
+
+    let(:database) { build_test_database(connectors: [reflexive, outgoing]) }
+
+    it "lists a connector whose two ends are the same object once" do
+      expect(database.connectors_for_object(7).map(&:connector_id)).to eq [1, 2]
+    end
+
+    it "lists an ordinary connector under each of its two ends" do
+      expect(database.connectors_for_object(9).map(&:connector_id)).to eq [2]
+    end
+  end
 end
