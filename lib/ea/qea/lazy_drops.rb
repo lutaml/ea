@@ -143,11 +143,12 @@ module Ea
           klass
         end
 
-        # All class-placed object ids on the database.
+        # All class-placed object ids on the database, in EA's project-tree
+        # order.
         #
         # @return [Array<Integer>] t_object ids whose rows are classes
         def class_object_ids
-          database.objects.all.select(&:uml_class?).map(&:ea_object_id)
+          tree_ordered_objects.select(&:uml_class?).map(&:ea_object_id)
         end
 
         def object_xmi_id(object)
@@ -183,13 +184,13 @@ module Ea
           @xmi_index ||= IndexShim.new(self)
         end
 
-        # Enum-placed / datatype-placed object rows.
+        # Enum-placed / datatype-placed object rows, in EA's project-tree order.
         def enum_object_ids
-          database.objects.all.select(&:enumeration?).map(&:ea_object_id)
+          tree_ordered_objects.select(&:enumeration?).map(&:ea_object_id)
         end
 
         def data_type_object_ids
-          database.objects.all.select(&:data_type?).map(&:ea_object_id)
+          tree_ordered_objects.select(&:data_type?).map(&:ea_object_id)
         end
 
         def enum_for(ea_object_id)
@@ -203,6 +204,36 @@ module Ea
         end
 
         private
+
+        # EA's project-tree order, which its XMI export follows and which
+        # therefore decides which of two same-named elements the lookup
+        # index offers first: a package's own elements, then its nested
+        # packages, siblings by tree position with the unpositioned ones
+        # alphabetically before them. Rows outside the tree come last.
+        def tree_ordered_objects
+          @tree_ordered_objects ||= begin
+            objects = database.objects.all
+            children = database.packages.group_by(&:parent_id)
+            by_package = objects.group_by(&:package_id)
+            placed = []
+            walk = lambda do |parent_id|
+              (children[parent_id] || [])
+                .sort_by { |package| tree_sort_key(package) }
+                .each do |package|
+                  placed.concat((by_package[package.package_id] || [])
+                                  .sort_by { |object| tree_sort_key(object) })
+                  walk.call(package.package_id)
+                end
+            end
+            walk.call(0)
+            placed_ids = placed.to_h { |object| [object.ea_object_id, true] }
+            placed + objects.reject { |object| placed_ids[object.ea_object_id] }
+          end
+        end
+
+        def tree_sort_key(element)
+          [element.sort_position, element.name.to_s.downcase]
+        end
 
         # The insertion-ordered Hash makes oldest-first eviction O(1).
         def evict_lru
