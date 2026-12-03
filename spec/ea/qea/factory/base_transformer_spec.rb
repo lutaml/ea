@@ -225,6 +225,12 @@ RSpec.describe Ea::Qea::Factory::BaseTransformer do
       expect(transformer.normalize_note("plain\r\nnote")).to eq("plain\nnote")
     end
 
+    it "drops the surrounding whitespace of a plain note" do
+      expect(transformer.normalize_note("plain note\n")).to eq("plain note")
+      expect(transformer.normalize_note("  plain\r\nnote\n\n"))
+        .to eq("plain\nnote")
+    end
+
     it "returns nil for nil" do
       expect(transformer.normalize_note(nil)).to be_nil
     end

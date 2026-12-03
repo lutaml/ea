@@ -43,10 +43,28 @@ module Ea
             # Load associations for this data type
             data_type.associations = load_associations(ea_object.ea_object_id,
                                                        ea_object.ea_guid)
+
+            # As in the XMI export, the generalization hangs off the data
+            # type only when it declares a parent.
+            data_type.generalization = load_generalization(
+              ea_object.ea_object_id
+            )
           end
         end
 
         private
+
+        # The generalization of a data type that has a parent; nil for a root one
+        # @param object_id [Integer] Object ID
+        # @return [Lutaml::Uml::Generalization, nil] UML generalization
+        def load_generalization(object_id)
+          connector = Ea::Qea::Rules::Generalization.connector_for(
+            object_id, database.connectors_for_object(object_id)
+          )
+          return nil unless connector
+
+          GeneralizationBuilder.new(database).load_generalization(object_id)
+        end
 
         # Load associations for a data type
         # @param object_id [Integer] Object ID
