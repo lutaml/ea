@@ -6,14 +6,14 @@ RSpec.describe Ea::Qea::LazyDrops do
   def package(id, name, parent_id, tpos: nil)
     Ea::Qea::Models::EaPackage.new(
       package_id: id, name: name, parent_id: parent_id, tpos: tpos,
-      ea_guid: "{P#{format('%07d', id)}-0000-4000-8000-000000000000}"
+      ea_guid: "{P#{format("%07d", id)}-0000-4000-8000-000000000000}"
     )
   end
 
   def klass(id, name, package_id, tpos: nil)
     Ea::Qea::Models::EaObject.new(
       ea_object_id: id, name: name, object_type: "Class", package_id: package_id,
-      tpos: tpos, ea_guid: "{C#{format('%07d', id)}-0000-4000-8000-000000000000}"
+      tpos: tpos, ea_guid: "{C#{format("%07d", id)}-0000-4000-8000-000000000000}"
     )
   end
 
@@ -47,7 +47,7 @@ RSpec.describe Ea::Qea::LazyDrops do
 
   it "lists a package's elements in tree order and the unpositioned ones by name" do
     names = context.class_object_ids.map { |id| database.find_object(id).name }
-    expect(names.first(6)).to eq %w(alpha GM_Point Zebra Building BuildingRoom GM_Point)
+    expect(names.first(6)).to eq %w[alpha GM_Point Zebra Building BuildingRoom GM_Point]
   end
 
   it "offers the same-named element the XMI document order offers first" do
