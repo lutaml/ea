@@ -71,6 +71,36 @@ RSpec.describe Ea::Qea::Factory::GeneralizationTransformer do
       expect(result.definition).to eq("Inheritance relationship")
     end
 
+    it "mirrors the owning class's note as the definition" do
+      ea_conn = Ea::Qea::Models::EaConnector.new(
+        connector_id: 1,
+        connector_type: "Generalization",
+        start_object_id: 10,
+        end_object_id: 20,
+        notes: "Inheritance relationship"
+      )
+
+      subtype_obj = Ea::Qea::Models::EaObject.new(
+        ea_object_id: 10,
+        name: "Car",
+        object_type: "Class",
+        ea_guid: "{CAR-GUID}",
+        note: "A road vehicle. +\nSeats passengers."
+      )
+
+      allow(database).to receive(:find_package).and_return(nil)
+      allow(database).to receive(:find_object).with(10)
+                                           .and_return(subtype_obj)
+
+      result = transformer.transform(ea_conn, subtype_obj)
+
+      # The klass-table template resolves the class definition through
+      # the generalization, so the owning class's note is the
+      # definition; the connector's notes only stand in when the class
+      # has none.
+      expect(result.definition).to eq(subtype_obj.note)
+    end
+
     it "handles missing supertype" do
       ea_conn = Ea::Qea::Models::EaConnector.new(
         connector_type: "Generalization",

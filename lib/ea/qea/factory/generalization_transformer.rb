@@ -27,10 +27,20 @@ module Ea
             gen.name = current_object.name
             gen.type = "uml:Generalization"
 
-            # Map definition from ea_connector notes
-            if !ea_connector&.notes.nil? && !ea_connector&.notes&.empty?
-              gen.definition = normalize_note(ea_connector.notes)
-            end
+            # The definition mirrors the owning class, per the
+            # self-referential XMI pattern above: the klass-table template
+            # resolves the class definition through the generalization
+            # (root = klass.generalization), so a connector's notes here
+            # would render the table's definition cell empty or with the
+            # inheritance arrow's note instead of the class's. The
+            # connector notes stay the fallback for a class without one.
+            gen.definition = if current_object.note &&
+                                !current_object.note.empty?
+                               normalize_note(current_object.note)
+                             elsif !ea_connector&.notes.nil? &&
+                                   !ea_connector&.notes&.empty?
+                               normalize_note(ea_connector.notes)
+                             end
 
             # Map stereotype from current object
             gen.stereotype = [current_object.stereotype] unless

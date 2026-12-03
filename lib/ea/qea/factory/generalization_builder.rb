@@ -146,8 +146,12 @@ module Ea
           general_attrs = build_general_attrs(object_id)
           apply_namespace_to_attrs(general_attrs, generalization)
 
+          # Keep the model's attribute order: the attributes load in the
+          # EA position order (BaseTransformer#load_attributes sorts by
+          # Pos), which is the order the XMI export serializes and the
+          # klass-table templates were authored against. A name sort here
+          # reorders every inherited section alphabetically.
           generalization.general_attributes = general_attrs
-                                              .sort_by { |a| [a.name.to_s, a.id] }
 
           generalization.attributes = transform_general_attributes(
             generalization
