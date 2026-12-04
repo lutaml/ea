@@ -122,14 +122,15 @@ module Ea
           TaggedValueTransformer.new(database).transform_collection(ea_tags)
         end
 
-        # Load and transform attributes for an object
+        # Load and transform attributes for an object, in the order EA's
+        # export writes them: by position, ties by name.
         # @param object_id [Integer] Object ID
         # @return [Array<Lutaml::Uml::TopElementAttribute>] UML attributes
         def load_attributes(object_id)
           return [] if object_id.nil?
 
           ea_attributes = database.attributes_for_object(object_id)
-                                  .sort_by { |a| a.pos || 0 }
+                                  .sort_by { |a| [a.pos || 0, a.name.to_s.downcase] }
           AttributeTransformer.new(database).transform_collection(ea_attributes)
         end
 

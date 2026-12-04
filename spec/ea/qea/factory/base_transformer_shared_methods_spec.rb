@@ -52,6 +52,27 @@ RSpec.describe Ea::Qea::Factory::BaseTransformer do
       it "returns empty array when no attributes match" do
         expect(transformer.load_attributes(999)).to eq([])
       end
+
+      it "orders by position and breaks a shared position by name" do
+        attrs = [
+          Ea::Qea::Models::EaAttribute.new(
+            id: 2, ea_object_id: 7, name: "length", pos: 2,
+            type: "Length", lower_bound: "0", upper_bound: "1"
+          ),
+          Ea::Qea::Models::EaAttribute.new(
+            id: 3, ea_object_id: 7, name: "bridgeType", pos: 2,
+            type: "Code", lower_bound: "0", upper_bound: "1"
+          ),
+          Ea::Qea::Models::EaAttribute.new(
+            id: 1, ea_object_id: 7, name: "material", pos: 1,
+            type: "Code", lower_bound: "0", upper_bound: "1"
+          )
+        ]
+        db = build_test_database(attributes: attrs)
+
+        expect(described_class.new(db).load_attributes(7).map(&:name))
+          .to eq %w[material bridgeType length]
+      end
     end
 
     describe "#load_operations" do
