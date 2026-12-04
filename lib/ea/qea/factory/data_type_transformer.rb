@@ -29,7 +29,8 @@ module Ea
               ea_object.note.nil? || ea_object.note.empty?
 
             # Load and transform attributes
-            data_type.attributes = load_attributes(ea_object.ea_object_id)
+            data_type.attributes = load_attributes(ea_object.ea_object_id) +
+                                   association_attributes(ea_object.ea_object_id)
 
             # Load and transform operations
             data_type.operations = load_operations(ea_object.ea_object_id)
@@ -50,6 +51,28 @@ module Ea
               ea_object.ea_object_id
             )
           end
+        end
+
+        # Association-end roles of a data type, appended to its attributes
+        # by name as EA's export lists them there; the data type's table
+        # renders them as its own association roles.
+        # @param object_id [Integer] Object ID
+        # @return [Array<Lutaml::Uml::TopElementAttribute>] UML attributes
+        def association_attributes(object_id)
+          return [] if object_id.nil?
+
+          AssociationBuilder.new(database)
+                            .load_association_attributes(object_id)
+                            .sort_by { |attr| attr.name.to_s.downcase }
+                            .map do |attr|
+                              Lutaml::Uml::TopElementAttribute.instantiate(
+                                name: attr.name,
+                                type: attr.type,
+                                cardinality: attr.cardinality,
+                                definition: attr.definition,
+                                association: attr.association
+                              )
+                            end
         end
 
         private
