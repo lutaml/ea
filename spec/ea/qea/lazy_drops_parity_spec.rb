@@ -114,6 +114,9 @@ RSpec.describe Ea::Qea::LazyDrops do
     end
     expect(named).not_to be_nil
     named.attributes.each do |attr|
+      # Association ends come from the connectors, not t_attribute.
+      next if attr.association
+
       row = database.attributes.find { |a| a.name == attr.name }
       expect(row).not_to be_nil,
                          "attribute #{attr.name} exists in the rendered class but not in t_attribute"
