@@ -117,6 +117,7 @@ module Ea
             lookup: lookup,
             xmi_root_model: RootModelFacade.new,
             with_gen: true,
+            with_assoc: true,
             with_absolute_path: true
           }
         end

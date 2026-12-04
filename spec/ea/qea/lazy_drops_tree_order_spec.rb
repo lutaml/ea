@@ -54,4 +54,8 @@ RSpec.describe Ea::Qea::LazyDrops do
     record = context.xmi_index.find_packaged_by_name_and_types("GM_Point", ["uml:Class"])
     expect(record.id).to eq(context.object_xmi_id(database.find_object(8903)))
   end
+
+  it "carries with_assoc in the drop options, as the XMI loader does" do
+    expect(context.drop_options[:with_assoc]).to be(true)
+  end
 end
