@@ -20,6 +20,30 @@ RSpec.describe Ea::Cli::App do
     end
   end
 
+  describe "model commands" do
+    it "lists model:lint and model:diff under their documented names" do
+      output = capture_stdout { described_class.start(%w[help]) }
+      expect(output).to include("model:lint", "model:diff")
+    end
+
+    it "runs model:lint through Thor" do
+      output = capture_stdout do
+        described_class.start(["model:lint", fixtures_path("basic.qea"),
+                               "--rule", "shared"])
+      end
+      expect(output).to include("6 finding(s)")
+    end
+
+    it "runs model:diff through Thor" do
+      old_file = File.expand_path("examples/qea/basic.qea", Dir.pwd)
+      new_file = File.expand_path("examples/exports/basic/model.xml", Dir.pwd)
+      output = capture_stdout do
+        described_class.start(["model:diff", old_file, new_file])
+      end
+      expect(output).to include("are identical")
+    end
+  end
+
   describe "output flag short alias" do
     let(:qea_fixture) { fixtures_path("basic.qea") }
     let(:xmi_fixture) { fixtures_path("basic.xmi") }

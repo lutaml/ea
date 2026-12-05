@@ -177,6 +177,11 @@ module Ea
         Command::ModelDiff.new(old: old, new: new, **symbolize(options)).call
       end
 
+      # Thor names a command after its method; these are documented with
+      # EA's own "model:" prefix.
+      map "model:lint" => :model_lint
+      map "model:diff" => :model_diff
+
       desc "query FILE", "Filter model elements by criteria"
       option :type, type: :string, desc: "Filter by object_type (Class, etc.)"
       option :package, type: :string, desc: "Restrict to a package name"

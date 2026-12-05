@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "lutaml/model"
+
 module Ea
   # Model lint over the canonical Ea::Model::Document: the questions a
   # content owner asks of a project file or an export before trusting it.
