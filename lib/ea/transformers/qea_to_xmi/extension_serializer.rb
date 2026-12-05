@@ -100,9 +100,35 @@ module Ea
             xrefs_xml("\t\t\t", obj.ea_guid, "element property"),
             attributes_block_for(obj),
             operations_block_for(obj),
+            links_block_for(obj),
             "\t\t</element>"
           ]
           lines.join("\n")
+        end
+
+        # ---- <links> section --------------------------------------------
+
+        # One <links> block per element listing the Association
+        # connectors that touch it. The XMI route rebuilds a drop's
+        # association roles from these links: the id names the <connector>
+        # entry that carries the role names, cards and definitions.
+        def links_block_for(obj)
+          connectors = association_links_for(obj)
+          return "" if connectors.empty?
+
+          inner = connectors.map do |conn|
+            %(\t\t\t\t<Association xmi:id="#{@context.xmi_id_for(conn)}" ) +
+              %(start="#{@context.xmi_id_for(@database.find_object(conn.start_object_id))}" ) +
+              %(end="#{@context.xmi_id_for(@database.find_object(conn.end_object_id))}"/>)
+          end.join("\n")
+          "\t\t\t<links>\n#{inner}\n\t\t\t</links>"
+        end
+
+        def association_links_for(obj)
+          (@database.collections[:connectors] || []).select do |conn|
+            conn.connector_type == "Association" && conn.ea_guid &&
+              [conn.start_object_id, conn.end_object_id].include?(obj.ea_object_id)
+          end
         end
 
         # EA object types that are diagram-only annotations or internal

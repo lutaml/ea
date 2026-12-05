@@ -171,23 +171,26 @@ module Ea
         doc_node = fetch_element(node_id)
         return unless doc_node
 
-        doc_node.properties&.public_send(
+        value = doc_node.properties&.public_send(
           Lutaml::Model::Utils.snake_case(attr_name).to_sym
         )
+        return Ea::Rules::NoteText.normalize(value) if attr_name.to_s == "documentation"
+
+        value
       end
 
       def lookup_attribute_documentation(xmi_id)
         attribute_node = fetch_attribute_node(xmi_id)
         return unless attribute_node&.documentation
 
-        attribute_node.documentation.value
+        Ea::Rules::NoteText.normalize(attribute_node.documentation.value)
       end
 
       def lookup_element_prop_documentation(xmi_id)
         element_node = xmi_index.find_element(xmi_id)
         return unless element_node&.properties
 
-        element_node.properties.documentation
+        Ea::Rules::NoteText.normalize(element_node.properties.documentation)
       end
 
       def lookup_entity_name(xmi_id)
@@ -717,9 +720,10 @@ module Ea
       end
 
       def get_uml_general_attribute_definition(attr)
-        return attr.definition&.strip unless attr.association
+        definition = Ea::Rules::NoteText.normalize(attr.definition)
+        return definition unless attr.association
 
-        attr.definition&.strip ||
+        definition ||
           lookup_assoc_def(attr.association) ||
           lookup_connector_def_by_associationclass(attr.association)
       end

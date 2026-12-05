@@ -185,7 +185,7 @@ module Ea
         def root_packages
           @database.packages
                    .select(&:root?)
-                   .sort_by { |p| [p.tpos || 0, p.name.to_s] }
+                   .sort_by { |p| Ea::Rules::TreeOrder.key(p) }
         end
 
         # MDG stereotype definitions to include in the model tree.
@@ -435,6 +435,7 @@ module Ea
             id: @context.xmi_id_for(obj),
             name: obj.name,
             visibility: Visibility.from_scope(obj.scope),
+            generalization: generalizations_for(obj),
             owned_attribute: attributes_for(obj),
             owned_operation: operations_for(obj)
           )
@@ -767,7 +768,7 @@ module Ea
         def buildable_objects_in(pkg)
           @context.objects_in_package(pkg.package_id)
                   .reject { |o| note?(o) || package_object?(o) }
-                  .sort_by { |o| [o.sort_position, o.name.to_s, o.ea_object_id] }
+                  .sort_by { |o| [*Ea::Rules::TreeOrder.key(o), o.ea_object_id] }
         end
 
         # Children nested under a classifier via t_object.ParentID.
