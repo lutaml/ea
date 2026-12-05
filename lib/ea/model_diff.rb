@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "lutaml/model"
+
 module Ea
   # Element-level diff between two models of the same EA project (a
   # project file and its export, or two revisions), joined on EA's
