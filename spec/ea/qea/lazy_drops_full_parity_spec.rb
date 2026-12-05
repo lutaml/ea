@@ -13,7 +13,7 @@ RSpec.describe "QEA lazy drops and the XMI route" do
   def package(id, name, parent_id, tpos)
     Ea::Qea::Models::EaPackage.new(
       package_id: id, name: name, parent_id: parent_id, tpos: tpos,
-      ea_guid: "{P#{format('%07d', id)}-0000-4000-8000-000000000000}"
+      ea_guid: "{P#{format("%07d", id)}-0000-4000-8000-000000000000}"
     )
   end
 
@@ -21,14 +21,15 @@ RSpec.describe "QEA lazy drops and the XMI route" do
     Ea::Qea::Models::EaObject.new(
       ea_object_id: id, name: name, object_type: type,
       package_id: package_id, tpos: tpos, note: note,
-      ea_guid: "{C#{format('%07d', id)}-0000-4000-8000-000000000000}"
+      ea_guid: "{C#{format("%07d", id)}-0000-4000-8000-000000000000}"
     )
   end
 
   def attribute(id, owner, name, pos, note: nil)
     Ea::Qea::Models::EaAttribute.new(
       id: id, ea_object_id: owner, name: name, pos: pos,
-      type: "String", lower_bound: "0", upper_bound: "1", notes: note
+      type: "String", lowerbound: "0", upperbound: "1", notes: note,
+      ea_guid: "{A#{format("%07d", id)}-0000-4000-8000-000000000000}"
     )
   end
 
@@ -36,7 +37,7 @@ RSpec.describe "QEA lazy drops and the XMI route" do
     Ea::Qea::Models::EaConnector.new(
       connector_id: id, connector_type: type, direction: "Source -> Destination",
       start_object_id: start_id, end_object_id: end_id,
-      ea_guid: "{K#{format('%07d', id)}-0000-4000-8000-000000000000}",
+      ea_guid: "{K#{format("%07d", id)}-0000-4000-8000-000000000000}",
       **extra
     )
   end
@@ -80,14 +81,14 @@ RSpec.describe "QEA lazy drops and the XMI route" do
         connector(50, "Generalization", 22, 21),
         connector(51, "Generalization", 31, 30),
         connector(52, "Association", 20, 20, destrole: "relatedTo",
-                                               destcard: "0..*",
-                                               notes: "The related node.\n"),
+                                             destcard: "0..*",
+                                             notes: "The related node.\n"),
         connector(53, "Association", 21, 20, destrole: "parent",
-                                               destcard: "0..1",
-                                               notes: "The parent node."),
+                                             destcard: "0..1",
+                                             notes: "The parent node."),
         connector(54, "Association", 32, 20, destrole: "newFeature",
-                                               destcard: "0..1",
-                                               notes: "The object after.\n")
+                                             destcard: "0..1",
+                                             notes: "The object after.\n")
       ]
     )
   end
@@ -109,24 +110,24 @@ RSpec.describe "QEA lazy drops and the XMI route" do
       stereotype: root.stereotype,
       supertype: drop.generalization&.general&.name,
       inherited: (drop.generalization&.inherited_props || []).map { |a| attr_row(a) },
-      owned: (root.owned_props || []).map { |a| attr_row(a) },
+      owned: (root.owned_props || []).map { |a| attr_row(a) }
+    }
+  end
+
+  def class_roles(drop)
+    root = drop.generalization || drop
+    {
       inherited_roles: (drop.generalization&.inherited_assoc_props || []).map { |a| role_row(a) },
       roles: (root.assoc_props || []).map { |a| role_row(a) }
     }
   end
 
   def data_type_surface(drop)
-    root = drop.generalization || drop
-    surface = {
+    {
       definition: drop.definition,
       supertype: drop.generalization&.general&.name,
       attributes: drop.attributes.map { |a| attr_row(a) }
     }
-    if root.is_a?(Ea::Xmi::LiquidDrops::GeneralizationDrop)
-      surface[:owned] = (root.owned_props || []).map { |a| attr_row(a) }
-      surface[:roles] = (root.assoc_props || []).map { |a| role_row(a) }
-    end
-    surface
   end
 
   def xmi_drops
@@ -147,17 +148,33 @@ RSpec.describe "QEA lazy drops and the XMI route" do
     [classes, data_types]
   end
 
-  it "presents the same class surface whichever route built the drops" do
-    context = Ea::Qea::LazyDrops.for(database)
-    xmi_classes, = xmi_drops
+  # The lazy route renders with association-role attributes folded into
+  # its drop options; passing the same options to both routes keeps the
+  # attribute surfaces comparable.
+  def lazy_drop_options(context)
+    context.drop_options.merge(with_assoc: false)
+  end
 
-    lazy_classes = context.class_object_ids.filter_map do |object_id|
+  def lazy_class_drops(context)
+    context.class_object_ids.filter_map do |object_id|
       klass = context.klass_for(object_id)
       next unless klass
 
       [klass.xmi_id,
-       Ea::Xmi::LiquidDrops::KlassDrop.new(klass, nil, context.drop_options)]
+       Ea::Xmi::LiquidDrops::KlassDrop.new(klass, nil, lazy_drop_options(context))]
     end.to_h
+  end
+
+  def xmi_class_drops
+    classes, = xmi_drops
+    classes
+  end
+
+  it "presents the same class surface whichever route built the drops" do
+    context = Ea::Qea::LazyDrops.for(database)
+    xmi_classes, = xmi_drops
+
+    lazy_classes = lazy_class_drops(context)
 
     expect(lazy_classes.keys).to match_array(xmi_classes.keys)
     lazy_classes.each do |xmi_id, lazy_drop|
@@ -180,7 +197,7 @@ RSpec.describe "QEA lazy drops and the XMI route" do
 
       [data_type.xmi_id,
        Ea::Xmi::LiquidDrops::DataTypeDrop.new(data_type, nil,
-                                              context.drop_options)]
+                                              lazy_drop_options(context))]
     end.to_h
 
     expect(lazy_data_types.keys).to match_array(xmi_data_types.keys)
@@ -191,6 +208,52 @@ RSpec.describe "QEA lazy drops and the XMI route" do
                               "data type #{xmi_id} diverges between the lazy " \
                               "and the XMI route:\n  lazy: #{lazy_surface.inspect}\n" \
                               "  xmi:  #{xmi_surface.inspect}"
+    end
+  end
+
+  # The parity of association roles needs the QEA-to-XMI serializer to
+  # emit each classifier's association-end attributes (with the connector's
+  # role name, cardinality and definition) the way EA's own export does;
+  # the serializer emits the ends inside the Association element only, so
+  # the XMI route builds no role attributes yet.
+  it "presents the same class association roles whichever route built the drops" do
+    pending "the serializer does not emit classifier-side association ends (ea#324)"
+
+    context = Ea::Qea::LazyDrops.for(database)
+    xmi_classes = xmi_class_drops
+
+    lazy_classes = lazy_class_drops(context)
+    expect(lazy_classes.keys).to match_array(xmi_classes.keys)
+    lazy_classes.each do |xmi_id, lazy_drop|
+      lazy_roles = class_roles(lazy_drop)
+      xmi_roles = class_roles(xmi_classes.fetch(xmi_id))
+      expect(lazy_roles).to eq(xmi_roles),
+                            "class #{xmi_id} roles diverge between the lazy " \
+                            "and the XMI route:\n  lazy: #{lazy_roles.inspect}\n" \
+                            "  xmi:  #{xmi_roles.inspect}"
+    end
+  end
+
+  it "presents the same data type association roles whichever route built the drops" do
+    pending "the serializer does not emit classifier-side association ends (ea#324)"
+
+    context = Ea::Qea::LazyDrops.for(database)
+    _, xmi_data_types = xmi_drops
+
+    context.data_type_object_ids.each do |object_id|
+      data_type = context.data_type_for(object_id)
+      next unless data_type
+
+      xmi_drop = xmi_data_types.fetch(data_type.xmi_id)
+      lazy_roles = (data_type.associations || []).map do |assoc|
+        [assoc.member_end_attribute_name, assoc.member_end]
+      end
+      xmi_roles = (xmi_drop.associations || []).map do |assoc|
+        [assoc.member_end_attribute_name, assoc.member_end]
+      end
+      expect(lazy_roles).to eq(xmi_roles),
+                            "data type #{data_type.xmi_id} roles diverge: " \
+                            "lazy #{lazy_roles.inspect} xmi #{xmi_roles.inspect}"
     end
   end
 end

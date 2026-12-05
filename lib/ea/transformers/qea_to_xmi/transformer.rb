@@ -435,6 +435,7 @@ module Ea
             id: @context.xmi_id_for(obj),
             name: obj.name,
             visibility: Visibility.from_scope(obj.scope),
+            generalization: generalizations_for(obj),
             owned_attribute: attributes_for(obj),
             owned_operation: operations_for(obj)
           )

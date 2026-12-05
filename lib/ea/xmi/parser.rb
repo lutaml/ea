@@ -190,7 +190,7 @@ module Ea
         element_node = xmi_index.find_element(xmi_id)
         return unless element_node&.properties
 
-        element_node.properties.documentation
+        Ea::Rules::NoteText.normalize(element_node.properties.documentation)
       end
 
       def lookup_entity_name(xmi_id)
