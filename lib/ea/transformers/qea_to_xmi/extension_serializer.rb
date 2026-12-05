@@ -256,7 +256,10 @@ module Ea
         # Classifier types that own attributes in their <attributes>
         # extension block. Enumerations use <ownedLiteral> instead;
         # InstanceSpecifications have no attributes.
-        ATTRIBUTE_OWNERS = %w[Class Interface DataType PrimitiveType].freeze
+        # An enumeration's literals are t_attribute rows too; EA lists
+        # them in the element's <attributes> block with their notes.
+        ATTRIBUTE_OWNERS = %w[Class Interface DataType PrimitiveType
+                              Enumeration].freeze
 
         def attributes_block_for(obj)
           return "" unless ATTRIBUTE_OWNERS.include?(obj.object_type)
@@ -503,7 +506,7 @@ module Ea
             %(\t\t\t<properties ea_type="#{escape(ea_type)}" direction="Unspecified"/>),
             "\t\t\t<modifiers isRoot=\"false\" isLeaf=\"false\"/>",
             "\t\t\t<parameterSubstitutions/>",
-            "\t\t\t<documentation/>",
+            connector_documentation(conn),
             "\t\t\t<appearance linemode=\"3\" linecolor=\"-1\" linewidth=\"0\" " \
               "seqno=\"0\" headStyle=\"0\" lineStyle=\"0\"/>",
             "\t\t\t<extendedProperties virtualInheritance=\"0\"/>",
@@ -512,6 +515,15 @@ module Ea
             "\t\t\t<tags/>"
           ]
           "#{lines.join("\n")}\n"
+        end
+
+        # The connector's note is the definition of both its roles; a
+        # blank one keeps the empty element EA writes.
+        def connector_documentation(conn)
+          note = Ea::Rtf.to_text(conn.notes.to_s)
+          return "\t\t\t<documentation/>" if note.strip.empty?
+
+          %(\t\t\t<documentation value="#{escape(note)}"/>)
         end
 
         # ---- <xrefs> ----------------------------------------------------

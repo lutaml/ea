@@ -103,7 +103,7 @@ module Ea
 
         def lookup_assoc_def(association)
           conn = connector_by_xmi_id(association)
-          conn ? Ea::Rtf.to_text(conn.notes.to_s) : nil
+          conn ? note_text(conn.notes) : nil
         end
 
         def lookup_connector_def_by_associationclass(_association)
@@ -114,7 +114,7 @@ module Ea
           return unless node_name.to_s == "documentation"
 
           conn = connector_by_xmi_id(link_id)
-          conn ? Ea::Rtf.to_text(conn.notes.to_s) : nil
+          conn ? note_text(conn.notes) : nil
         end
 
         # Dependency connectors whose supplier (end) or client (start)
@@ -240,6 +240,12 @@ module Ea
           return nil if notes.nil? || notes.empty?
 
           Documentation.new(value: Ea::Rtf.to_text(notes.to_s))
+        end
+
+        # A connector's note as an association or role definition goes
+        # through the shared note rule, so both routes agree on it.
+        def note_text(notes)
+          Ea::Rules::NoteText.normalize(Ea::Rtf.to_text(notes.to_s))
         end
       end
     end

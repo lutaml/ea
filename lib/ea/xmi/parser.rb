@@ -199,7 +199,7 @@ module Ea
 
       def lookup_assoc_def(association)
         connector = fetch_connector(association)
-        connector&.documentation&.value
+        Ea::Rules::NoteText.normalize(connector&.documentation&.value)
       end
 
       def lookup_connector_def_by_associationclass(association)
