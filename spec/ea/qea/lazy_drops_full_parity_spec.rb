@@ -66,7 +66,8 @@ RSpec.describe "QEA lazy drops and the XMI route" do
         object(30, "AbstractGenericAttribute", "DataType", 8, 5),
         object(31, "StringAttribute", "DataType", 8, 6,
                note: "A text attribute.\n"),
-        object(32, "Transaction", "DataType", 8, 7, note: "A transaction.")
+        object(32, "Transaction", "DataType", 8, 7, note: "A transaction."),
+        object(33, "BridgeKind", "Enumeration", 8, 8)
       ],
       attributes: [
         attribute(40, 20, "nodeId", 0, note: "The node's id.\n"),
@@ -75,7 +76,9 @@ RSpec.describe "QEA lazy drops and the XMI route" do
         attribute(43, 23, "bridgeType", 1, note: "The type."),
         attribute(44, 31, "name", 0),
         attribute(45, 31, "value", 1),
-        attribute(46, 32, "type", 0)
+        attribute(46, 32, "type", 0),
+        attribute(47, 33, "truss", 0, note: "A truss bridge.\n"),
+        attribute(48, 33, "arch", 1)
       ],
       connectors: [
         connector(50, "Generalization", 22, 21),
@@ -125,27 +128,33 @@ RSpec.describe "QEA lazy drops and the XMI route" do
   def data_type_surface(drop)
     {
       definition: drop.definition,
+      stereotype: drop.stereotype,
       supertype: drop.generalization&.general&.name,
       attributes: drop.attributes.map { |a| attr_row(a) }
     }
   end
 
-  def xmi_drops
+  def xmi_root
     xml = Ea::Transformers.qea_to_xmi(database)
-    root = Ea::Xmi::Parser.new.serialize_to_liquid(
+    Ea::Xmi::Parser.new.serialize_to_liquid(
       Xmi::Sparx::Root.parse_xml(xml)
     )
+  end
+
+  def xmi_drops
     classes = {}
     data_types = {}
+    enums = {}
     walk = lambda do |packages|
       packages.each do |package|
         package.classes&.each { |drop| classes[drop.xmi_id] = drop }
         package.data_types&.each { |drop| data_types[drop.xmi_id] = drop }
+        package.enums&.each { |drop| enums[drop.xmi_id] = drop }
         walk.call(package.packages)
       end
     end
-    walk.call(root.packages)
-    [classes, data_types]
+    walk.call(xmi_root.packages)
+    [classes, data_types, enums]
   end
 
   # The lazy route renders with association-role attributes folded into
@@ -211,14 +220,7 @@ RSpec.describe "QEA lazy drops and the XMI route" do
     end
   end
 
-  # The parity of association roles needs the QEA-to-XMI serializer to
-  # emit each classifier's association-end attributes (with the connector's
-  # role name, cardinality and definition) the way EA's own export does;
-  # the serializer emits the ends inside the Association element only, so
-  # the XMI route builds no role attributes yet.
   it "presents the same class association roles whichever route built the drops" do
-    pending "the serializer does not emit classifier-side association ends (ea#324)"
-
     context = Ea::Qea::LazyDrops.for(database)
     xmi_classes = xmi_class_drops
 
@@ -234,23 +236,111 @@ RSpec.describe "QEA lazy drops and the XMI route" do
     end
   end
 
-  it "presents the same data type association roles whichever route built the drops" do
-    pending "the serializer does not emit classifier-side association ends (ea#324)"
-
+  it "presents the same enumeration values in order whichever route built the drops" do
     context = Ea::Qea::LazyDrops.for(database)
-    _, xmi_data_types = xmi_drops
+    _, _, xmi_enums = xmi_drops
+
+    context.enum_object_ids.each do |object_id|
+      enum = context.enum_for(object_id)
+      lazy_drop = Ea::Xmi::LiquidDrops::EnumDrop.new(enum, context.drop_options)
+      xmi_drop = xmi_enums.fetch(enum.xmi_id)
+      lazy_values = lazy_drop.values.map { |v| [v.name, v.definition] }
+      xmi_values = xmi_drop.values.map { |v| [v.name, v.definition] }
+      expect(lazy_values).to eq(xmi_values),
+                             "enumeration #{enum.xmi_id} values diverge: " \
+                             "lazy #{lazy_values.inspect} xmi #{xmi_values.inspect}"
+    end
+  end
+
+  it "resolves a same-named element to the same one whichever route answers the lookup" do
+    context = Ea::Qea::LazyDrops.for(database)
+    parser = Ea::Xmi::Parser.new
+    parser.parse(
+      Xmi::Sparx::Root.parse_xml(Ea::Transformers.qea_to_xmi(database))
+    )
+
+    lazy_record = context.xmi_index.find_packaged_by_name_and_types(
+      "GM_Point", ["uml:Class"]
+    )
+    xmi_element = parser.find_klass_packaged_element("GM_Point")
+
+    expect(lazy_record.id).to eq(xmi_element.id)
+  end
+
+  # EA's project-tree order decides which of two same-named elements a
+  # lookup offers first, so both routes must list a package's elements
+  # and its nested packages in the same order.
+  it "offers the elements in the same project-tree order whichever route built the drops" do
+    context = Ea::Qea::LazyDrops.for(database)
+    ids_for = lambda do |object_ids|
+      object_ids.map do |object_id|
+        context.object_xmi_id(context.database.find_object(object_id))
+      end
+    end
+    document_order = lambda do |packages, kind|
+      packages.flat_map do |package|
+        package.public_send(kind).to_a.map(&:xmi_id) +
+          document_order.call(package.packages.to_a, kind)
+      end
+    end
+    xmi = xmi_root
+
+    {
+      classes: [ids_for.call(context.class_object_ids),
+                document_order.call(xmi.packages, :classes)],
+      data_types: [ids_for.call(context.data_type_object_ids),
+                   document_order.call(xmi.packages, :data_types)],
+      enums: [ids_for.call(context.enum_object_ids),
+              document_order.call(xmi.packages, :enums)]
+    }.each do |kind, (lazy_ids, xmi_ids)|
+      expect(lazy_ids).to eq(xmi_ids),
+                          "#{kind} order diverges between the lazy and the " \
+                          "XMI route:\n  lazy: #{lazy_ids.inspect}\n" \
+                          "  xmi:  #{xmi_ids.inspect}"
+    end
+  end
+
+  # A data type lists its roles among its attributes (EA's export lists
+  # them there), so both routes are read with the role-bearing drop
+  # options and partitioned by the association each attribute belongs to.
+  def data_type_role_rows(drop)
+    drop.attributes.select(&:association).map { |a| attr_row(a) }
+  end
+
+  def xmi_data_type_drops_with_roles
+    parser = Ea::Xmi::Parser.new
+    document = parser.parse(
+      Xmi::Sparx::Root.parse_xml(Ea::Transformers.qea_to_xmi(database))
+    )
+    options = {
+      with_assoc: true,
+      lookup: Ea::Xmi::LookupService.new(parser, nil)
+    }
+    walk = lambda do |packages|
+      packages.each_with_object({}) do |package, drops|
+        package.data_types&.each do |data_type|
+          drops[data_type.xmi_id] =
+            Ea::Xmi::LiquidDrops::DataTypeDrop.new(data_type, nil, options)
+        end
+        drops.merge!(walk.call(package.packages || []))
+      end
+    end
+    walk.call(document.packages)
+  end
+
+  it "presents the same data type association roles whichever route built the drops" do
+    context = Ea::Qea::LazyDrops.for(database)
+    xmi_data_types = xmi_data_type_drops_with_roles
 
     context.data_type_object_ids.each do |object_id|
       data_type = context.data_type_for(object_id)
       next unless data_type
 
-      xmi_drop = xmi_data_types.fetch(data_type.xmi_id)
-      lazy_roles = (data_type.associations || []).map do |assoc|
-        [assoc.member_end_attribute_name, assoc.member_end]
-      end
-      xmi_roles = (xmi_drop.associations || []).map do |assoc|
-        [assoc.member_end_attribute_name, assoc.member_end]
-      end
+      lazy_drop = Ea::Xmi::LiquidDrops::DataTypeDrop.new(
+        data_type, nil, context.drop_options
+      )
+      lazy_roles = data_type_role_rows(lazy_drop)
+      xmi_roles = data_type_role_rows(xmi_data_types.fetch(data_type.xmi_id))
       expect(lazy_roles).to eq(xmi_roles),
                             "data type #{data_type.xmi_id} roles diverge: " \
                             "lazy #{lazy_roles.inspect} xmi #{xmi_roles.inspect}"

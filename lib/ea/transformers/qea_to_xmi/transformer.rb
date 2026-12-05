@@ -282,7 +282,19 @@ module Ea
           preallocate_attribute_bounds(obj)
           element = build_classifier(obj)
           preallocate_end_bounds(obj)
+          attach_role_attributes(element, obj)
           element
+        end
+
+        # The classifier-side role attributes are appended after the
+        # end bounds are allocated, so their bounds reuse the ids the
+        # Association's ends took and the literal counter keeps its order.
+        def attach_role_attributes(element, obj)
+          return unless emits_attributes?(obj)
+
+          roles = association_role_attributes(obj)
+          roles = roles.sort_by { |attr| attr.name.to_s.downcase } if obj.data_type?
+          element.owned_attribute = Array(element.owned_attribute) + roles
         end
 
         # EA allocates a classifier's attribute LI bounds in attribute
@@ -491,6 +503,47 @@ module Ea
         def attributes_for(obj)
           @context.sorted_by_position(@context.attributes_for(obj.ea_object_id))
                   .map { |attr| build_attribute(attr) }
+        end
+
+        # A classifier lists its association-end roles after its own
+        # attributes, the way EA's export does: the end whose role belongs
+        # to the classifier, i.e. the destination end for the connector's
+        # source object and the source end for its target object (a
+        # reflexive connector lists its destination end once).
+        def association_role_attributes(obj)
+          @context.connectors_for(obj.ea_object_id).filter_map do |conn|
+            side = anchored_role_side(conn, obj.ea_object_id)
+            next unless side
+            next if role_name_for(conn, side).to_s.empty?
+
+            role_attribute(build_association_end(conn, side: side).model)
+          end
+        end
+
+        def anchored_role_side(conn, object_id)
+          return unless RELATIONSHIP_AT_PACKAGE_LEVEL[conn.connector_type] == :association
+
+          if conn.start_object_id == object_id
+            :destination
+          elsif conn.end_object_id == object_id
+            :source
+          end
+        end
+
+        # The classifier-side copy of an association end: the same id, so
+        # the XMI reader pairs it with the end the Association carries.
+        def role_attribute(end_model)
+          ::Xmi::Uml::OwnedAttribute.new(
+            type: "uml:Property",
+            id: end_model.id,
+            name: end_model.name,
+            visibility: end_model.visibility,
+            aggregation: end_model.aggregation,
+            association: end_model.association,
+            uml_type: end_model.uml_type,
+            upper_value: end_model.upper_value,
+            lower_value: end_model.lower_value
+          )
         end
 
         def operations_for(obj)
