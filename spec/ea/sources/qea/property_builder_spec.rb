@@ -8,7 +8,7 @@ RSpec.describe Ea::Sources::Qea::PropertyBuilder do
   # reads; a nil database is fine because build_one never queries it.
   AttrRow = Struct.new(:name, :type, :default, :scope, :stereotype, :lowerbound,
                        :upperbound, :isordered, :allowduplicates,
-                       :derived, :notes, :ea_guid, keyword_init: true)
+                       :derived, :notes, :ea_guid, :pos, keyword_init: true)
   OwnerObject = Struct.new(:name, :ea_guid, :ea_object_id,
                            keyword_init: true)
 
@@ -24,7 +24,7 @@ RSpec.describe Ea::Sources::Qea::PropertyBuilder do
     AttrRow.new(
       name: "columns", type: "Integer", default: "", scope: "Public",
       stereotype: "", lowerbound: "1", upperbound: "1", isordered: "0",
-      allowduplicates: "0", derived: "0", notes: "",
+      allowduplicates: "0", derived: "0", notes: "", pos: 0,
       ea_guid: "{aaaaaaaa-bbbb-cccc-dddd-000000000001}",
       **overrides
     )
@@ -37,5 +37,6 @@ RSpec.describe Ea::Sources::Qea::PropertyBuilder do
     plain = builder.build_one(row, owner)
     expect(derived.is_derived).to be(true)
     expect(plain.is_derived).to be(false)
+    expect(derived.position).to eq(0)
   end
 end

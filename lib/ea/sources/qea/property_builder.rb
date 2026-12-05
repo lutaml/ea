@@ -39,6 +39,7 @@ module Ea
             is_ordered: boolean(row.isordered),
             is_unique: !boolean(row.allowduplicates),
             visibility: visibility_from_scope(row.scope),
+            position: row.pos,
             aggregation: "none",
             stereotype_refs: stereotype_refs(row),
             tagged_values: TaggedValueBuilder.new(database).for_attribute(row),

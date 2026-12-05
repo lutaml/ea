@@ -55,6 +55,16 @@ module Ea
       ea_guid.to_s.gsub(/[{}]/, "")
     end
 
+    # The identity behind any of EA's spellings of one element's id: an
+    # xmi:id (EAID_..., EAPK_...), a braced or a bare GUID. Two reads of
+    # one model — a project file and its export — join on this. An id
+    # that is not EA-shaped keeps its own spelling, case-insensitively.
+    # @param id [String, nil]
+    # @return [String] the GUID's hex, e.g. "ABCDEF0123456789ABCDEF0123456789"
+    def id_key(id)
+      id.to_s.sub(/\A(?:EAID|EAPK)_/i, "").gsub(/[{}\-_]/, "").upcase
+    end
+
     # Build a member-end xmi:id for one side of a connector.
     #
     # Sparx EA's convention: take the connector's GUID, drop the first

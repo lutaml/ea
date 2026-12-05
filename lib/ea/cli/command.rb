@@ -17,6 +17,8 @@ module Ea
       autoload :Mdg, "ea/cli/command/mdg"
       autoload :Diff, "ea/cli/command/diff"
       autoload :Lint, "ea/cli/command/lint"
+      autoload :ModelLint, "ea/cli/command/model_lint"
+      autoload :ModelDiff, "ea/cli/command/model_diff"
       autoload :Query, "ea/cli/command/query"
       autoload :Info, "ea/cli/command/info"
     end

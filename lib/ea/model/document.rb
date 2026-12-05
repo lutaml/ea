@@ -49,6 +49,26 @@ module Ea
                                                                  initialize_empty: true
       attribute :diagrams, Diagram, collection: true, initialize_empty: true
 
+      # Every package's path — its ancestors' names, outermost first —
+      # keyed by package id. A package whose parent is not in the
+      # document starts a path of its own.
+      #
+      # @return [Hash<String, String>] package id => "Outer::Inner"
+      def package_paths
+        @package_paths ||= begin
+          by_id = packages.to_h { |package| [package.id, package] }
+          packages.to_h do |package|
+            names = []
+            current = package
+            while current
+              names.unshift(current.name)
+              current = by_id[current.parent_id]
+            end
+            [package.id, names.join("::")]
+          end
+        end
+      end
+
       # Flat lookup indexes, built lazily by consumers. Not
       # serialized — they're derived from the element collections.
       #

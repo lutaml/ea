@@ -148,6 +148,8 @@ QEA file ──→ Ea::Qea::Database  ──→ Ea::Transformers::QeaToXmi ─�
 | `ea parse FILE` | Parse QEA/XMI to a `Lutaml::Uml::Document` (requires lutaml-uml)
 | `ea convert FILE --to xmi` | Convert QEA → Sparx XMI
 | `ea diff OLD NEW` | Structural diff between two EA files (table/json/html)
+| `ea model:lint FILE` | Duplicate and ambiguous names, shared attribute positions, strays, broken connectors (report/json/table)
+| `ea model:diff OLD NEW` | Element-level diff of a project file and its export by EA id: added, removed, renamed, moved, retyped, notes, attributes, parent, connectors
 | `ea export FILE --format xmi/json/plantuml/xsd` | Export the model
 | `ea mdg FILE` | Inspect MDG technologies (list/show)
 | `ea query FILE` | Filter model elements (type, package, stereotype)

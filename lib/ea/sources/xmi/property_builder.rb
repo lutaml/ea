@@ -8,6 +8,12 @@ module Ea
       # (LiteralInteger / LiteralUnlimitedNatural polymorphic
       # children).
       class PropertyBuilder
+        # @param index [Xmi::Sparx::Index, nil] the root index, through
+        #   which an attribute's extension entry carries its position
+        def initialize(index = nil)
+          @index = index
+        end
+
         def build_all_for(classifier)
           classifier.owned_attribute.map { |attr| build_one(attr, classifier) }
         end
@@ -32,11 +38,17 @@ module Ea
             aggregation: attr.aggregation || "none",
             association_id: IdNormalizer.from_xmi_id(attr.association),
             visibility: attr.visibility,
+            position: position_for(attr),
             annotations: AnnotationBuilder.from_element(attr, id)
           )
         end
 
         private
+
+        def position_for(attr)
+          entry = attr.id && @index&.find_attribute(attr.id)
+          entry&.containment&.position
+        end
 
         def type_name_for(attr)
           # OwnedAttribute#type is the xmi:type discriminator

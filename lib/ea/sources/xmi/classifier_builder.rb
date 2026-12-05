@@ -61,7 +61,7 @@ module Ea
             qualified_name: qualified_name(element, containing_package, nested_parent),
             is_abstract: boolean(element.is_abstract),
             visibility: element.visibility,
-            properties: PropertyBuilder.new.build_all_for(element),
+            properties: PropertyBuilder.new(root.index).build_all_for(element),
             operations: OperationBuilder.new.build_all_for(element),
             annotations: annotations_for(element, id)
           }
