@@ -50,7 +50,7 @@ Gem::Specification.new do |spec|
   # exporter writes the classifier to classifier_type, which does
   # not exist before 0.7.5 (NoMethodError at serialization). All
   # three are required for faithful QEA→XMI export.
-  spec.add_dependency "liquid", "~> 5.14.0"
+  spec.add_dependency "liquid", "~> 5.14"
   # XML via moxml (default adapter: leptris) — the gem parses every
   # document through it; moxml declares no adapter dependencies, so
   # the leptris gem is ours to pin.
