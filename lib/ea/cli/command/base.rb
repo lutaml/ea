@@ -47,6 +47,26 @@ module Ea
           raise Ea::Cli::Error, "Failed to load #{path}: #{e.message}"
         end
 
+        # Load any EA file (QEA or Sparx XMI) into the canonical
+        # Ea::Model::Document, the model the lint and diff commands read.
+        # @return [Ea::Model::Document]
+        def load_document(path = file_path)
+          validate_file!(path)
+          case File.extname(path).downcase
+          when ".qea"
+            Ea::Sources::Qea::Adapter.from_path(path)
+          when ".xmi", ".xml"
+            Ea::Sources::Xmi::Adapter.from_path(path)
+          else
+            raise Ea::Cli::UnsupportedFormat,
+                  "Unknown file format: #{File.extname(path)}"
+          end
+        rescue Ea::Cli::Error
+          raise
+        rescue Ea::Error => e
+          raise Ea::Cli::Error, "Failed to load #{path}: #{e.message}"
+        end
+
         # Parse any EA file (QEA or Sparx XMI) to a Lutaml::Uml::Document.
         # Lazy-loads lutaml-uml via the bridge's require guard.
         # @return [Lutaml::Uml::Document]

@@ -30,6 +30,7 @@ module Ea
       attribute :aggregation, :string, default: -> { "none" } # none|shared|composite
       attribute :association_id, :string # non-nil when this property is a navigable end of an Association
       attribute :visibility, :string # public|protected|private|package
+      attribute :position, :integer # EA's tree position (t_attribute.Pos); nil = unpositioned
       attribute :stereotype_refs, :string, collection: true, initialize_empty: true
       attribute :tagged_values, TaggedValue, collection: true, initialize_empty: true
       attribute :annotations, Annotation, collection: true, initialize_empty: true
@@ -53,6 +54,7 @@ module Ea
         map "aggregation", to: :aggregation, render_default: true
         map "associationId", to: :association_id
         map "visibility", to: :visibility
+        map "position", to: :position
         map "stereotypeRefs", to: :stereotype_refs, render_empty: true
         map "taggedValues", to: :tagged_values, render_empty: true
         map "annotations", to: :annotations, render_empty: true

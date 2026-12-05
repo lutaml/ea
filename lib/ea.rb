@@ -28,6 +28,8 @@ module Ea
   autoload :Render, "ea/render"
   autoload :Shapescript, "ea/shapescript"
   autoload :Lint, "ea/lint"
+  autoload :ModelLint, "ea/model_lint"
+  autoload :ModelDiff, "ea/model_diff"
   autoload :Query, "ea/query"
   autoload :Ocl, "ea/ocl"
   autoload :Xml, "ea/xml"

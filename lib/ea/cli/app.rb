@@ -155,6 +155,28 @@ module Ea
         Command::Lint.new(file: file, **symbolize(options)).call
       end
 
+      desc "model:lint FILE",
+           "Lint a project file or export: duplicate and ambiguous names, " \
+           "shared attribute positions, strays, broken connectors"
+      option :format, type: :string, default: "report",
+                      desc: "Output format: report | json | table"
+      option :json, type: :boolean, default: false,
+                    desc: "Shorthand for --format=json"
+      option :rule, type: :string, desc: "Run only the rules whose name contains this"
+      def model_lint(file)
+        Command::ModelLint.new(file: file, **symbolize(options)).call
+      end
+
+      desc "model:diff OLD NEW",
+           "Element-level diff of two project files or exports, joined on EA ids"
+      option :format, type: :string, default: "report",
+                      desc: "Output format: report | json | table"
+      option :json, type: :boolean, default: false,
+                    desc: "Shorthand for --format=json"
+      def model_diff(old, new)
+        Command::ModelDiff.new(old: old, new: new, **symbolize(options)).call
+      end
+
       desc "query FILE", "Filter model elements by criteria"
       option :type, type: :string, desc: "Filter by object_type (Class, etc.)"
       option :package, type: :string, desc: "Restrict to a package name"
