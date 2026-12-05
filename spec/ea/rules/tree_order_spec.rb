@@ -36,4 +36,17 @@ RSpec.describe Ea::Rules::TreeOrder do
         .to eq [colour, scene]
     end
   end
+
+  describe ".resolve" do
+    it "offers the same-named element that comes first in tree order" do
+      later = element("GM_Point", 1)
+      earlier = element("GM_Point", 0)
+
+      expect(described_class.resolve([later, earlier])).to equal(earlier)
+    end
+
+    it "answers nil without candidates" do
+      expect(described_class.resolve([])).to be_nil
+    end
+  end
 end

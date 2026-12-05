@@ -97,15 +97,25 @@ RSpec.describe Ea::Transformers::QeaToXmi::Transformer do
       expect(count_xmi_type("uml:InstanceSpecification")).to eq(expected)
     end
 
-    it "emits one Property per t_attribute row plus one per association end" do
+    it "emits one Property per t_attribute row, per association end and per named role" do
       attributes_count = database.objects.sum do |obj|
         database.attributes_for_object(obj.ea_object_id).size
       end
       assoc_types = %w[Association Aggregation Composition]
-      association_end_count = database.connectors.count do |c|
+      assoc_connectors = database.connectors.select do |c|
         assoc_types.include?(c.connector_type)
-      end * 2
-      expected = attributes_count + association_end_count
+      end
+      association_end_count = assoc_connectors.size * 2
+      # EA lists a role as an owned attribute of the classifier at the
+      # connector's other end: the destination role for the source
+      # object, the source role for the target object; a reflexive
+      # connector lists its destination role once.
+      role_count = assoc_connectors.count { |c| !c.destrole.to_s.empty? } +
+                   assoc_connectors.count do |c|
+                     c.start_object_id != c.end_object_id &&
+                       !c.sourcerole.to_s.empty?
+                   end
+      expected = attributes_count + association_end_count + role_count
       expect(count_xmi_type("uml:Property")).to eq(expected)
     end
 

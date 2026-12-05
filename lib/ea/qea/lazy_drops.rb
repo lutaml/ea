@@ -415,7 +415,7 @@ module Ea
       # stand-ins carrying id/name — construction happens through
       # the lazy id index.
       class IndexShim
-        Record = Struct.new(:id, :name, :type, keyword_init: true)
+        Record = Struct.new(:id, :name, :type, :object, keyword_init: true)
 
         MatchedElement = Struct.new(:id, :links, keyword_init: true)
         LinksRef = Struct.new(:generalization, keyword_init: true)
@@ -427,10 +427,14 @@ module Ea
           @parents = nil
         end
 
+        # The same-named candidate EA's tree order offers first, as the
+        # XMI lookup's first document-order match does for an export.
         def find_packaged_by_name_and_types(name, types)
-          types.filter_map { |type| packaged_elements_of_type(type) }
-               .flatten
-               .find { |record| record.name == name }
+          candidates = types.filter_map { |type| packaged_elements_of_type(type) }
+                            .flatten
+                            .select { |record| record.name == name }
+          resolved = Ea::Rules::TreeOrder.resolve(candidates.map(&:object))
+          candidates.find { |record| record.object.equal?(resolved) }
         end
 
         def packaged_elements_of_type(type)
@@ -488,7 +492,7 @@ module Ea
             next unless object&.name
 
             Record.new(id: @context.object_xmi_id(object), name: object.name,
-                       type: type)
+                       type: type, object: object)
           end
         end
 
