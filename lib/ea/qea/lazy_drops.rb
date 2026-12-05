@@ -233,7 +233,7 @@ module Ea
         end
 
         def tree_sort_key(element)
-          [element.sort_position, element.name.to_s.downcase]
+          Ea::Rules::TreeOrder.key(element)
         end
 
         # The insertion-ordered Hash makes oldest-first eviction O(1).

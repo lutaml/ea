@@ -115,7 +115,7 @@ module Ea
         # @param records [Array<Ea::Qea::Models::BaseModel>]
         # @return [Array<Ea::Qea::Models::BaseModel>]
         def sorted_by_position(records)
-          records.sort_by { |record| [record.sort_position, record.name.to_s] }
+          records.sort_by { |record| Ea::Rules::TreeOrder.key(record) }
         end
 
         # Connectors where the object is on either side.

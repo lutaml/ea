@@ -100,7 +100,7 @@ module Ea
         # @param text [String, nil] RTF or plain note text
         # @return [String, nil] plain text with Unix line endings
         def normalize_note(text)
-          normalize_line_endings(Ea::Rtf.to_text(text))&.strip
+          Ea::Rules::NoteText.normalize(text)
         end
 
         # Find object by ID
@@ -130,7 +130,7 @@ module Ea
           return [] if object_id.nil?
 
           ea_attributes = database.attributes_for_object(object_id)
-                                  .sort_by { |a| [a.pos || 0, a.name.to_s.downcase] }
+                                  .sort_by { |a| Ea::Rules::AttributeOrder.key(a) }
           AttributeTransformer.new(database).transform_collection(ea_attributes)
         end
 
