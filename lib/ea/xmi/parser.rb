@@ -83,11 +83,12 @@ module Ea
         return nil unless node
 
         documentation = node.documentation
-        if documentation.is_a?(::Xmi::Sparx::Element::Documentation)
-          documentation&.value
-        else
-          documentation
-        end
+        value = if documentation.is_a?(::Xmi::Sparx::Element::Documentation)
+                  documentation&.value
+                else
+                  documentation
+                end
+        Ea::Rules::NoteText.normalize(value)
       end
 
       def get_package_name(package)
@@ -518,14 +519,31 @@ module Ea
         link_owner = link_member == "start" ? "end" : "start"
 
         member_end, member_end_type, member_end_cardinality,
-          member_end_attribute_name, member_end_xmi_id =
+          connector_end_name, member_end_xmi_id =
           serialize_member_type(xmi_id, assoc, link_member)
 
         owner_end = serialize_owned_type(xmi_id, assoc, link_owner)
+        bounds = member_end_cardinality.to_h.values.compact
+        if bounds.empty?
+          member_end_cardinality = uml_end_cardinality(assoc.id,
+                                                       member_end_xmi_id)
+        end
         doc_node = link_member == "start" ? "source" : "target"
-        definition = fetch_definition_node_value(assoc.id, doc_node)
+        # An end's own note, else the connector's: EA writes the note
+        # users edit on the connector.
+        definition = fetch_definition_node_value(assoc.id, doc_node) ||
+                     lookup_assoc_def(assoc.id)
 
-        owner_end_attribute_name = find_owner_attribute_name(xmi_id, assoc.id)
+        # EA records a role as the owning classifier's property whose type
+        # is the far end: the member-end role is the owner's property for
+        # the association, the owner-end role the member's other one. A
+        # connector end's own name is its element's name, which stands in
+        # only where the model lists no property.
+        member_role = find_owner_attribute_name(xmi_id, assoc.id)
+        member_end_attribute_name = member_role || connector_end_name
+        owner_end_attribute_name =
+          role_attributes_for(member_end_xmi_id, assoc.id)
+          .find { |name| name != member_role }
 
         return nil unless member_end &&
                           ((member_end_type != "aggregation") ||
@@ -917,12 +935,44 @@ module Ea
         [cardinality, oa_name]
       end
 
+      # The first of a classifier's properties that are ends of one
+      # association.
       def find_owner_attribute_name(owner_xmi_id, assoc_id)
-        owner_node = find_packaged_element_by_id(owner_xmi_id)
-        return nil unless owner_node&.owned_attribute
+        role_attributes_for(owner_xmi_id, assoc_id).first
+      end
 
-        owned_attr = owner_node.owned_attribute.find { |oa| oa.association == assoc_id }
-        owned_attr&.name
+      # The bounds on the UML association's end that points at the member
+      # element, for an export that carries them there and not on the
+      # connector end.
+      def uml_end_cardinality(assoc_id, member_xmi_id)
+        element = find_packaged_element_by_id(assoc_id)
+        return nil unless element&.owned_end
+
+        end_node = element.owned_end.find do |owned_end|
+          owned_end.uml_type&.idref == member_xmi_id
+        end
+        return nil unless end_node
+
+        cardinality_min_max_value(bound_text(end_node.lower_value),
+                                  bound_text(end_node.upper_value))
+      end
+
+      # A literal bound as text; an absent one is nil, as a connector
+      # end without a multiplicity reads.
+      def bound_text(value_spec)
+        text = value_spec&.value.to_s
+        text.empty? ? nil : text
+      end
+
+      # A classifier's properties that are ends of one association, in
+      # document order.
+      def role_attributes_for(owner_xmi_id, assoc_id)
+        owner_node = find_packaged_element_by_id(owner_xmi_id)
+        return [] unless owner_node&.owned_attribute
+
+        owner_node.owned_attribute.filter_map do |owned_attr|
+          owned_attr.name if owned_attr.association == assoc_id
+        end
       end
 
       # --- Connector lookup index ---

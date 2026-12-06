@@ -346,4 +346,60 @@ RSpec.describe "QEA lazy drops and the XMI route" do
                             "lazy #{lazy_roles.inspect} xmi #{xmi_roles.inspect}"
     end
   end
+
+  # An association object is what the dictionary templates list as a
+  # class's or a data type's roles: the same association read from
+  # either route must name the same end, role, bounds and note.
+  def association_row(association)
+    [association.member_end, present(association.member_end_attribute_name),
+     present(association.owner_end_attribute_name),
+     association.member_end_cardinality&.min,
+     association.member_end_cardinality&.max,
+     present(association.definition)]
+  end
+
+  def present(value)
+    return nil if value.nil? || value.strip.empty?
+
+    value.strip
+  end
+
+  def associations_by_id(elements)
+    elements.each_with_object({}) do |element, rows|
+      (element.associations || []).each do |association|
+        rows[association.xmi_id] = association_row(association)
+      end
+    end
+  end
+
+  it "presents the same associations whichever route built the drops" do
+    context = Ea::Qea::LazyDrops.for(database)
+    lazy_elements = context.class_object_ids.map { |id| context.klass_for(id) } +
+                    context.data_type_object_ids.map { |id| context.data_type_for(id) }
+    lazy_associations = associations_by_id(lazy_elements.compact)
+
+    document = Ea::Xmi::Parser.new.parse(
+      Xmi::Sparx::Root.parse_xml(Ea::Transformers.qea_to_xmi(database))
+    )
+    xmi_elements = []
+    walk = lambda do |packages|
+      packages.each do |package|
+        xmi_elements.concat(package.classes.to_a)
+        xmi_elements.concat(package.data_types.to_a)
+        walk.call(package.packages.to_a)
+      end
+    end
+    walk.call(document.packages)
+    xmi_associations = associations_by_id(xmi_elements)
+
+    expect(lazy_associations).not_to be_empty
+    lazy_associations.each do |xmi_id, row|
+      expect(xmi_associations).to include(xmi_id),
+                                  "association #{xmi_id} is missing on the XMI route"
+      expect(row).to eq(xmi_associations.fetch(xmi_id)),
+                     "association #{xmi_id} diverges between the lazy and " \
+                     "the XMI route:\n  lazy: #{row.inspect}\n" \
+                     "  xmi:  #{xmi_associations.fetch(xmi_id).inspect}"
+    end
+  end
 end

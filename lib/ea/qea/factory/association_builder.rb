@@ -69,18 +69,23 @@ module Ea
 
         private
 
+        # The role a class lists for an association is the one at the far
+        # end — its own property, named by the connector's destination role
+        # when the class is the source — as the data type route lists it
+        # and as the XMI reader reads it off the classifier's property.
+        # A connector without that role is not listed.
         def build_association(ea_connector, object_id, normalized_owner_xmi_id)
           is_start = ea_connector.start_object_id == object_id
-          owner_role = is_start ? ea_connector.destrole : ea_connector.sourcerole
-          return nil if owner_role.nil? || owner_role.empty?
+          member_role = is_start ? ea_connector.destrole : ea_connector.sourcerole
+          return nil if member_role.nil? || member_role.empty?
 
+          owner_role = is_start ? ea_connector.sourcerole : ea_connector.destrole
           member_obj = resolve_member_object(ea_connector, is_start)
           return nil unless member_obj
 
-          member_role = resolve_member_role(ea_connector, is_start, member_obj)
-
-          build_association_record(ea_connector, object_id, normalized_owner_xmi_id,
-                                   owner_role, member_obj, member_role, is_start)
+          build_association_record(ea_connector, object_id,
+                                   normalized_owner_xmi_id, owner_role,
+                                   member_obj, member_role, is_start)
         end
 
         def build_association_record(ea_connector, object_id, owner_xmi_id,
@@ -103,6 +108,8 @@ module Ea
             member_end_cardinality: build_cardinality(cardinality_str)
           }
           fields[:name] = ea_connector.name unless ea_connector.name.nil? || ea_connector.name.empty?
+          fields[:definition] = normalize_note(ea_connector.notes) unless
+            ea_connector.notes.nil? || ea_connector.notes.empty?
 
           Lutaml::Uml::Association.instantiate(fields)
         end
@@ -110,11 +117,6 @@ module Ea
         def resolve_member_object(ea_connector, is_start)
           peer_id = is_start ? ea_connector.end_object_id : ea_connector.start_object_id
           find_object_by_id(peer_id)
-        end
-
-        def resolve_member_role(ea_connector, is_start, member_obj)
-          role = is_start ? ea_connector.sourcerole : ea_connector.destrole
-          role.nil? || role.empty? ? member_obj.name : role
         end
 
         def build_end_attribute(ea_connector, obj, obj_pkg_name)
