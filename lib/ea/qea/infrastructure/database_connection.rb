@@ -135,7 +135,9 @@ module Ea
 
           path = File.join(Dir.tmpdir, "ea-#{Process.pid}-#{Time.now.to_i}-" \
                                       "#{File.basename(@file_path)}.sqlite")
-          File.binwrite(path, entry.get_input_stream.read)
+          # The block form closes the entry's input stream; the block-less
+          # read leaves a handle on the archive open until GC.
+          File.binwrite(path, entry.get_input_stream(&:read))
           path
         end
 
