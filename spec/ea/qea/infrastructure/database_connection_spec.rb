@@ -216,14 +216,12 @@ RSpec.describe Ea::Qea::Infrastructure::DatabaseConnection do
                   .first["count"]
         expect(count).to be >= 0
         conn.close
+
+        # The archive is read through a zip entry stream; Windows refuses
+        # to remove a file whose handle is still open.
+        expect { File.delete(zip_path) }.not_to raise_error
       ensure
-        # Windows can keep a just-closed zip briefly locked (EACCES);
-        # temp cleanup is best-effort, the OS clears its temp dir.
-        begin
-          File.delete(zip_path) if File.exist?(zip_path)
-        rescue Errno::EACCES, Errno::EBUSY
-          nil
-        end
+        File.delete(zip_path) if File.exist?(zip_path)
       end
     end
 
