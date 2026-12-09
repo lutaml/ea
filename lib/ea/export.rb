@@ -5,6 +5,7 @@ module Ea
   # One sub-namespace per output format; each is independent and
   # autoloadable.
   module Export
+    autoload :Dim, "ea/export/dim"
     autoload :Json, "ea/export/json"
     autoload :JsonSchema, "ea/export/json_schema"
     autoload :PlantUml, "ea/export/plantuml"
