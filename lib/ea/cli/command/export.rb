@@ -43,6 +43,7 @@ module Ea
           json: ->(model, **o) { Ea::Export::Json::Generator.call(model, **o) },
           "json-schema": ->(model, **o) { Ea::Export::JsonSchema::Generator.call(model, **o) },
           plantuml: ->(model, **o) { Ea::Export::PlantUml::Generator.call(model, **o) },
+          dim: ->(model, **o) { Ea::Export::Dim::Generator.call(model, **o) },
           xsd: ->(model, **o) { Ea::Export::Xsd::Generator.call(model, **Ea::Cli::Command::Export.xsd_options(o)) }
         }.freeze
 
@@ -83,8 +84,14 @@ module Ea
           opts[:mdg_registry] = Ea::Mdg::Registry.from_paths(options[:mdg])
         end
 
+        # The DIM exporter reads the canonical document (either source);
+        # every other exporter consumes the QEA database.
         def model
-          @model ||= load_database(file_path)
+          @model ||= if sub == :dim
+                       load_document(file_path)
+                     else
+                       load_database(file_path)
+                     end
         end
 
         def default_name
@@ -100,6 +107,7 @@ module Ea
           when :json then "json"
           when :"json-schema" then "schema.json"
           when :plantuml then "puml"
+          when :dim then "dim.json"
           when :xsd then "xsd"
           else sub.to_s
           end
