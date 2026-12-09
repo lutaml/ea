@@ -73,7 +73,7 @@ module Ea
           end
         end
 
-        def is_abstract # rubocop:disable Naming/PredicateName,Naming/PredicatePrefix
+        def is_abstract # rubocop:disable Naming/PredicatePrefix
           @model.is_abstract
         end
 

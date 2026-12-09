@@ -90,7 +90,7 @@ RSpec.describe Ea::Qea::Factory::GeneralizationTransformer do
 
       allow(database).to receive(:find_package).and_return(nil)
       allow(database).to receive(:find_object).with(10)
-                                           .and_return(subtype_obj)
+                                              .and_return(subtype_obj)
 
       result = transformer.transform(ea_conn, subtype_obj)
 

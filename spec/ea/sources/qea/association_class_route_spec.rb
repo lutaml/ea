@@ -29,8 +29,11 @@ RSpec.describe "QEA association-class tether" do
      { proxy_type: "Class" }, { classifier: nil }, { second_classifier: "other" }].each do |attributes|
       xml = render_association_class(**attributes)
 
-      expect(xml.xpath("//*[local-name()='path']").map { |node| node["d"] }).to eq(["M 522 644 L 522 644"]), attributes.inspect
-      expect(xml.at_xpath("//*[local-name()='path']").parent["style"]).not_to include("stroke-dasharray"), attributes.inspect
+      expect(xml.xpath("//*[local-name()='path']").map do |node|
+        node["d"]
+      end).to eq(["M 522 644 L 522 644"]), attributes.inspect
+      expect(xml.at_xpath("//*[local-name()='path']").parent["style"]).not_to include("stroke-dasharray"),
+                                                                              attributes.inspect
     end
   end
 end

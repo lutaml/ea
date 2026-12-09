@@ -19,7 +19,10 @@ module Ea
             # Parameter type string built from the operation parameters
             parameter_type: build_parameter_type(ea_operation)
           }
-          fields[:definition] = normalize_note(ea_operation.notes) unless ea_operation.notes.nil? || ea_operation.notes.empty?
+          unless ea_operation.notes.nil? || ea_operation.notes.empty?
+            fields[:definition] =
+              normalize_note(ea_operation.notes)
+          end
           fields[:stereotype] = [ea_operation.stereotype] if ea_operation.stereotype && !ea_operation.stereotype.empty?
 
           Lutaml::Uml::Operation.instantiate(fields)

@@ -25,11 +25,9 @@ module Ea
           # Each constant is autoloaded, so merely referencing it
           # causes the file to load. Registration lines at the
           # bottom of each file then add the kind to the Registry.
-          Diamond
-          OpenTriangle
-          Plus
-          ArrowPath
-          PackageImport
+          %w[Diamond OpenTriangle Plus ArrowPath PackageImport].each do |name|
+            const_get(name)
+          end
         end
       end
     end

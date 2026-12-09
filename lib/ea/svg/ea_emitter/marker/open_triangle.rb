@@ -18,7 +18,7 @@ module Ea
                InformationFlow].include?(effective_type)
           end
 
-          def self.specs_for(connector, source, target, before_target, after_source, relationship: nil)
+          def self.specs_for(connector, source, target, before_target, after_source, **)
             whole_end_at_source = whole_end_at_source?(connector)
             anchor = whole_end_at_source ? target : source
             base = whole_end_at_source ? before_target : after_source

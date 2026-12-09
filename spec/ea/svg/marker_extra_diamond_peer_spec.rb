@@ -15,7 +15,9 @@ RSpec.describe "Navigable target diamonds" do
       ).render
       markers = Moxml.parse("<svg>#{markup}</svg>")
 
-      expect(markers.xpath("//*[local-name()='path']").map { |path| path["d"] }).to eq(["M 365 306 L 380 300 L 365 294"])
+      expect(markers.xpath("//*[local-name()='path']").map do |path|
+        path["d"]
+      end).to eq(["M 365 306 L 380 300 L 365 294"])
       expect(markers.at_xpath("//*[local-name()='polygon']")["points"]).to eq("400 300 390 305 380 300 390 295")
     end
   end

@@ -19,7 +19,7 @@ module Ea
           # `relationship` is the resolved relationship model (e.g.
           # Association) when available, nil otherwise.
           def self.specs_for(_connector, _source, _target,
-                             _before_target, _after_source, relationship: nil)
+                             _before_target, _after_source, **)
             []
           end
 

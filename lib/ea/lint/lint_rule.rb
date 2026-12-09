@@ -7,7 +7,8 @@ module Ea
     # subclasses can override via `self.severity`.
     class LintRule
       class << self
-        attr_accessor :severity
+        # Writer only: the reader below defaults @severity to :warning.
+        attr_writer :severity
       end
 
       def self.name

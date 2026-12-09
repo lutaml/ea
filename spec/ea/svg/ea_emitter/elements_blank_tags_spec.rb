@@ -47,6 +47,7 @@ RSpec.describe Ea::Svg::EaEmitter::Elements, "tag preservation" do
   end
 
   it "keeps populated tags hidden when the compartment is disabled" do
-    expect(tag_svg(qea_tag_document(values), visible: false).xpath("//*[local-name()='text']").map(&:text)).to eq(["Spatial References"])
+    expect(tag_svg(qea_tag_document(values),
+                   visible: false).xpath("//*[local-name()='text']").map(&:text)).to eq(["Spatial References"])
   end
 end

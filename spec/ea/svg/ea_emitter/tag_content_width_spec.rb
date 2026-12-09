@@ -16,7 +16,9 @@ RSpec.describe Ea::Svg::EaEmitter::Elements, "tag content width" do
     box = nodes.xpath("//*[local-name()='rect'][@x='35'][@y='40']").first
 
     expect(box["width"].to_f).to eq(111)
-    expect(nodes.xpath("//*[local-name()='text']").find { |node| node.content == "noPropertyType = false" }["textLength"]).to eq("101")
+    expect(nodes.xpath("//*[local-name()='text']").find do |node|
+      node.content == "noPropertyType = false"
+    end["textLength"]).to eq("101")
     expect(element.bounds.width).to eq(90)
   end
 

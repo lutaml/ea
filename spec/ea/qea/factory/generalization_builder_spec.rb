@@ -39,7 +39,7 @@ RSpec.describe Ea::Qea::Factory::GeneralizationBuilder do
 
       expect(generalization).not_to be_nil
       expect(generalization.general_attributes.map(&:name))
-        .to eq %w(zeta alpha mid)
+        .to eq %w[zeta alpha mid]
     end
   end
 end
