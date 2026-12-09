@@ -286,13 +286,6 @@ module Ea
           SHAPE_REGISTRY.dig(spec.shape, :style_key)
         end
 
-        # Rounded [x, y] of the marker's tip (anchor) in canvas
-        # coordinates. Used for deduplication.
-        def anchor_for(spec)
-          tx, ty = translate_point(spec.anchor)
-          [tx.round, ty.round]
-        end
-
         def render_shape(spec)
           entry = SHAPE_REGISTRY[spec.shape]
           return nil unless entry

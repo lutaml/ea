@@ -19,7 +19,9 @@ RSpec.describe "QEA package content baselines" do
     it "places #{package_name} contents below its native package tab" do
       document = package_width_document(fixture)
       xml = Moxml.parse("<svg>#{package_elements(document, diagram_id).render}</svg>")
-      shape = xml.xpath("//*[local-name()='g'][*[local-name()='polygon']][*[local-name()='text']]").find { |group| group.xpath(".//*[local-name()='text']").last.content == package_name }
+      shape = xml.xpath("//*[local-name()='g'][*[local-name()='polygon']][*[local-name()='text']]").find do |group|
+        group.xpath(".//*[local-name()='text']").last.content == package_name
+      end
       body_top = shape.xpath(".//*[local-name()='polygon']").first["points"].split[1].to_f
       package_x = shape.xpath(".//*[local-name()='text']").last["x"].to_f
       expected_rows.each do |name, offset|

@@ -27,7 +27,8 @@ RSpec.describe Ea::Svg::EaEmitter::Markers do
       [0, 100] => [[6, 16], [-6, 16]], [0, -100] => [[-6, -16], [6, -16]],
       [100, 100] => [[16, 7], [7, 16]], [-100, -100] => [[-16, -7], [-7, -16]]
     }.each do |base, vertices|
-      polygon = Moxml.parse("<root>#{renderer.triangle_polygon([0, 0], base)}</root>").at_xpath("//*[local-name()='polygon']")
+      polygon = Moxml.parse("<root>#{renderer.triangle_polygon([0, 0],
+                                                               base)}</root>").at_xpath("//*[local-name()='polygon']")
       points = polygon["points"].split.map(&:to_f).each_slice(2).to_a
 
       expect(points).to eq([[0, 0], *vertices])
@@ -35,7 +36,9 @@ RSpec.describe Ea::Svg::EaEmitter::Markers do
   end
 
   it "matches source connector 702's native near-vertical triangle vertices" do
-    polygon = Moxml.parse("<root>#{renderer.triangle_polygon([850, 422], [851, 460])}</root>").at_xpath("//*[local-name()='polygon']")
+    polygon = Moxml.parse("<root>#{renderer.triangle_polygon([850, 422],
+                                                             [851,
+                                                              460])}</root>").at_xpath("//*[local-name()='polygon']")
 
     expect(polygon["points"].split.map(&:to_f)).to eq([850, 422, 856, 438, 844, 438])
   end
@@ -83,7 +86,8 @@ RSpec.describe Ea::Svg::EaEmitter::Markers do
       fragment = Moxml.parse("<root>#{renderer.render}</root>")
 
       expect(fragment.at_xpath("//*[local-name()='path']")["d"]).to eq(path)
-      expect(fragment.at_xpath("//*[local-name()='path']").parent["style"]).to include("fill-opacity:0.00", "stroke-width:4;")
+      expect(fragment.at_xpath("//*[local-name()='path']").parent["style"]).to include("fill-opacity:0.00",
+                                                                                       "stroke-width:4;")
       expect(fragment.xpath("//*[local-name()='polygon']")).to be_empty
     end
   end

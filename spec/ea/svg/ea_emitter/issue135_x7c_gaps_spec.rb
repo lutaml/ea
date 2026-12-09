@@ -35,7 +35,9 @@ RSpec.describe "issue 135 small-corpus gaps (QEA)" do
   end
 
   it "grows a tags-only box to hold its tagged values (simple 204F4ACC)" do
-    rect = x7c_svg("simple", "204F4ACC").xpath("//*[local-name()='rect']").find { |node| node["x"] == "10" && node["y"] == "10" }
+    rect = x7c_svg("simple", "204F4ACC").xpath("//*[local-name()='rect']").find do |node|
+      node["x"] == "10" && node["y"] == "10"
+    end
 
     expect(rect["height"]).to eq("85")
   end
@@ -47,7 +49,9 @@ RSpec.describe "issue 135 small-corpus gaps (QEA)" do
       labels = xml.xpath("//*[local-name()='text']").select { |node| %w[+role1 +role2].include?(node.content) }
 
       expect(labels.map { |node| node["style"][/font-family:([^;]*);/, 1] }).to eq(%w[Cambria Cambria])
-      expect(xml.xpath("//*[local-name()='text']").map { |node| node["style"].to_s }).not_to include(a_string_matching(/Yu Gothic UI/))
+      expect(xml.xpath("//*[local-name()='text']").map do |node|
+        node["style"].to_s
+      end).not_to include(a_string_matching(/Yu Gothic UI/))
     end
 
     it "seats the zero-offset lateral roles on the native positions" do

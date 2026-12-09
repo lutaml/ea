@@ -32,7 +32,10 @@ module Ea
               ea_attribute.upperbound
             )
           end
-          fields[:definition] = normalize_note(ea_attribute.notes) unless ea_attribute.notes.nil? || ea_attribute.notes.empty?
+          unless ea_attribute.notes.nil? || ea_attribute.notes.empty?
+            fields[:definition] =
+              normalize_note(ea_attribute.notes)
+          end
 
           Lutaml::Uml::TopElementAttribute.instantiate(fields)
         end

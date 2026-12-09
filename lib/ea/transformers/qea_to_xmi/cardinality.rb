@@ -73,7 +73,6 @@ module Ea
         def normalize_lower(raw)
           Ea::Qea::Rules::Cardinality.normalize_min(raw)
         end
-
       end
     end
   end

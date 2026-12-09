@@ -42,7 +42,9 @@ module ConnectorRedockHelpers
       svg = renderer.new(diagram, **arguments).render
       next if svg.empty?
 
-      Moxml.parse(svg).xpath("//*[local-name()='path'] | //*[local-name()='polygon']").map { |node| node["d"] || node["points"] }
+      Moxml.parse(svg).xpath("//*[local-name()='path'] | //*[local-name()='polygon']").map do |node|
+        node["d"] || node["points"]
+      end
     end
   end
 

@@ -27,7 +27,7 @@ module Ea
           @attr.xmi_id
         end
 
-        def is_derived # rubocop:disable Naming/PredicateName,Naming/PredicatePrefix
+        def is_derived # rubocop:disable Naming/PredicatePrefix
           @attr.is_derived
         end
 

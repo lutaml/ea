@@ -24,7 +24,9 @@ RSpec.describe "Ordinary QEA note silhouettes" do
       body = "#{x} #{y} #{x} #{bottom} #{right} #{bottom} #{right} #{y + 12} #{right - 12} #{y}"
       fold = "#{right - 12} #{y} #{right - 12} #{y + 12} #{right} #{y + 12}"
       expect(nodes.xpath("//*[local-name()='polygon']").map { |polygon| polygon["points"] }).to eq([body, fold])
-      expect(nodes.xpath("//*[local-name()='g']").map { |g| g["style"][/fill:(#\h+)/, 1] }).to eq(["#FFFFFF", "#DCDCDC"])
+      expect(nodes.xpath("//*[local-name()='g']").map do |g|
+        g["style"][/fill:(#\h+)/, 1]
+      end).to eq(["#FFFFFF", "#DCDCDC"])
       expect(nodes.xpath("//*[local-name()='g']").map { |g| g["style"][/linecap:\w+;stroke-linejoin:\w+/] }.uniq)
         .to eq(["linecap:round;stroke-linejoin:bevel"])
     end

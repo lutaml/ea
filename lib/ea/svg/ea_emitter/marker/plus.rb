@@ -17,7 +17,7 @@ module Ea
             effective_type == "Nesting"
           end
 
-          def self.specs_for(connector, source, target, before_target, after_source, relationship: nil)
+          def self.specs_for(connector, source, target, before_target, after_source, **)
             container_at_target = whole_end_at_source?(connector)
             anchor = container_at_target ? target : source
             base = container_at_target ? before_target : after_source

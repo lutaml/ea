@@ -1309,7 +1309,7 @@ module Ea
           # returns nil for absent SourceCard/DestCard so default
           # "1" is no longer produced — only explicit "1" reaches
           # this method.
-          def standalone_multiplicity(role, mult, aggregation: nil)
+          def standalone_multiplicity(role, mult, aggregation: nil) # rubocop:disable Lint/UnusedMethodArgument -- uniform label interface passes it; deliberately ignored (see above)
             return nil if role && !role.empty?
             return nil if mult.nil?
 

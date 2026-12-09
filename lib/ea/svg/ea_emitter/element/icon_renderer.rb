@@ -37,7 +37,7 @@ module Ea
             @canvas = canvas
           end
 
-          def self.render(bounds:, canvas: nil, family: nil, size: nil)
+          def self.render(bounds:, canvas: nil, **)
             new(bounds: bounds, canvas: canvas).to_svg
           end
 

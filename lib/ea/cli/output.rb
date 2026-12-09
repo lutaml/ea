@@ -45,9 +45,9 @@ module Ea
         def ensure_formatters_loaded
           return if @formatters_loaded
 
-          TableFormatter
-          JsonFormatter
-          YamlFormatter
+          %w[TableFormatter JsonFormatter YamlFormatter].each do |name|
+            const_get(name) # triggers the autoload, which self-registers
+          end
           @formatters_loaded = true
         end
       end
