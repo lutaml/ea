@@ -39,7 +39,7 @@ Gem::Specification.new do |spec|
   # standalone (QEA, XMI, Diagram, Transformations). The optional
   # UML bridge (Ea::Qea.to_uml) lazy-requires `lutaml/uml` inside the
   # method body and raises a clear error if the gem is not installed.
-  spec.add_dependency "lutaml-model", "~> 0.8.194"
+  spec.add_dependency "lutaml", "~> 0.12.0"
   spec.add_dependency "lutaml-path", "~> 0.2.4"
   spec.add_dependency "rubyzip", "~> 3.7.1"
   spec.add_dependency "sqlite3", "~> 2.10.2"
