@@ -14,6 +14,7 @@ module Ea
     autoload :Benchmark, "ea/qea/benchmark"
     autoload :LazyDrops, "ea/qea/lazy_drops"
     autoload :FileDetector, "ea/qea/file_detector"
+    autoload :Walk, "ea/qea/walk"
 
     class << self
       # Get the current configuration

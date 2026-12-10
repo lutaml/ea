@@ -105,6 +105,7 @@ immediate parent namespace file.
 | `qea/validation/` | `Qea::Validation::ValidationEngine` validators | `ea validate` |
 | `ocl/` | OCL constraint parser/evaluator | validation |
 | `qea/factory/` | QEA → `Lutaml::Uml::Document` transformers (bridge) | `Ea.to_uml` (.qea) |
+| `qea/walk/` | `Qea::Walk::Plan` — shared walk decisions (packages, classifiers, relationships, anchors) | QEA→XMI transformer, UML factory |
 
 ### Configuration
 - `config/qea_schema.yml` — table enablement, type mappings (loaded by

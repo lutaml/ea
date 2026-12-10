@@ -23,7 +23,7 @@ RSpec.describe Ea::Transformers::QeaToXmi::Transformer do
     # exists, and it has to fail in both directions: a builder with no
     # capabilities entry, and an entry with no builder.
     it "classifies exactly the kinds the builder registry can build" do
-      expect(described_class::CLASSIFIER_CAPABILITIES.keys)
+      expect(Ea::Qea::Walk::Plan::CLASSIFIER_CAPABILITIES.keys)
         .to match_array(described_class::CLASSIFIER_BUILDERS.keys)
     end
   end

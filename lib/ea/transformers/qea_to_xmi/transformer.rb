@@ -36,18 +36,12 @@ module Ea
         EXPORTER_VERSION = "6.5"
         BUILD_ID = "1624"
 
-        RELATIONSHIP_AT_PACKAGE_LEVEL = {
-          "Association" => :association,
-          "Aggregation" => :association,
-          "Composition" => :association,
-          "Dependency" => :dependency,
-          "Usage" => :dependency
-        }.freeze
-
         # OCP registry: maps EaObject#transformer_type to the builder
         # that constructs the corresponding Xmi::Uml element. To add a
         # new element kind (Signal, Interface, ...), append one entry
-        # here — `build_classifier` requires no edit.
+        # here — `build_classifier` requires no edit. The kind's
+        # emission capabilities live in Ea::Qea::Walk::Plan
+        # (CLASSIFIER_CAPABILITIES) and must be declared there too.
         #
         # Builders are lambdas evaluated via `instance_exec`, so they
         # run inside the Transformer instance and can call its private
@@ -61,31 +55,11 @@ module Ea
           association_element: ->(obj) { build_association_element(obj) }
         }.freeze
 
-        # What each builder in CLASSIFIER_BUILDERS actually emits, keyed
-        # by the same symbols. Every builder must appear here: a kind
-        # left out silently loses its attribute bounds or its nested
-        # children — wrong XML, no exception — so the spec asserts these
-        # keys match CLASSIFIER_BUILDERS exactly.
-        #
-        # `:owned_attribute` — the builder emits `<ownedAttribute>` and so
-        #   preallocates attribute bound IDs. Enumerations emit literals
-        #   (never bounds) and instances emit slots.
-        # `:nested_classifier` — the builder walks children, so a kind
-        #   listed here can adopt an object that carries a parentid.
-        #   `build_class` is the only builder that walks children.
-        CLASSIFIER_CAPABILITIES = {
-          class: %i[owned_attribute nested_classifier],
-          signal: %i[owned_attribute nested_classifier],
-          data_type: %i[owned_attribute],
-          enumeration: [],
-          instance: [],
-          association_element: []
-        }.freeze
-
         def initialize(database, mdg_registry: nil)
           @database = database
           @mdg_registry = mdg_registry
           @context = Context.new(database: database)
+          @plan = Ea::Qea::Walk::Plan.new(@context)
         end
 
         # @return [String] XMI XML document
@@ -183,9 +157,7 @@ module Ea
         end
 
         def root_packages
-          @database.packages
-                   .select(&:root?)
-                   .sort_by { |p| Ea::Rules::TreeOrder.key(p) }
+          @plan.root_packages
         end
 
         # MDG stereotype definitions to include in the model tree.
@@ -216,62 +188,14 @@ module Ea
         end
 
         def subpackages(pkg)
-          @context.sorted_by_position(@context.child_packages(pkg.package_id))
-                  .map { |sub| build_package(sub) }
+          @plan.subpackages(pkg)
+               .map { |sub| build_package(sub) }
         end
 
         # EA emits a package's own classifiers first, then the children
         # nobody adopted. The global LI counter follows that order.
         def classifier_objects(pkg)
-          top_level, orphaned = package_level_classifiers(pkg)
-                                .partition { |obj| obj.parentid.to_i.zero? }
-          (top_level + orphaned).filter_map { |obj| build_classifier_with_bounds(obj) }
-        end
-
-        # Everything EA leaves at package level: an object stays here
-        # unless a classifier in the same package actually adopts it as
-        # a nestedClassifier. A child of an enumeration, of an
-        # instance, of a type we don't build, of a parent in another
-        # package, or of one that isn't there at all has no adopter.
-        #
-        # Adoption is decided from the package's own contents, never
-        # from what the walk has emitted so far — a child can sort
-        # before its own parent, and asking a set that the walk is
-        # still filling would emit that child twice.
-        def package_level_classifiers(pkg)
-          buildable_objects_in(pkg).reject { |obj| adopted?(obj) }
-        end
-
-        # A parent adopts a child only if it is a nesting kind in the
-        # same package AND the ParentID chain above the child actually
-        # terminates. A corrupt model can point an object at itself or
-        # round a cycle; leaving those adopted would drop them from the
-        # export, since the parent that owes them an emission is never
-        # reached. Shared with nested_classifiers_under so the two
-        # cannot disagree about who owns a child.
-        def adopted?(obj)
-          parent = nesting_parent_of(obj)
-          !parent.nil? && !cyclic_ancestry?(obj)
-        end
-
-        def nesting_parent_of(obj)
-          parent_id = obj.parentid.to_i
-          return nil unless parent_id.positive?
-
-          parent = @context.object_by_id(parent_id)
-          return nil unless parent && parent.package_id == obj.package_id
-          return nil unless nests_classifiers?(parent)
-
-          parent
-        end
-
-        def cyclic_ancestry?(obj)
-          seen = Set[obj.ea_object_id]
-          current = obj
-          while (current = nesting_parent_of(current))
-            return true unless seen.add?(current.ea_object_id)
-          end
-          false
+          @plan.classifiers_in(pkg).filter_map { |obj| build_classifier_with_bounds(obj) }
         end
 
         # EA's class-centric LI allocation: attribute bounds first (name
@@ -329,51 +253,8 @@ module Ea
         # connectors ending here). The memoized allocator lets the
         # Association element reuse these IDs when it is built later.
         def preallocate_end_bounds(obj)
-          association_ends_anchored_at(obj)
-            .each { |conn, side| build_association_end(conn, side: side) }
-        end
-
-        # The ends anchored at a classifier, ordered by connector GUID
-        # (ascending string order — the only key that fits every tied
-        # case in the reference exports; names, connector ids and
-        # opposite-endpoint ids all contradict at least one).
-        def association_ends_anchored_at(obj)
-          @context.connectors_for(obj.ea_object_id)
-                  .flat_map { |conn| anchored_end_sides(conn, obj.ea_object_id) }
-                  .sort_by { |conn, side| [conn.ea_guid.to_s, side == :destination ? 0 : 1] }
-        end
-
-        def anchored_end_sides(conn, object_id)
-          return [] unless RELATIONSHIP_AT_PACKAGE_LEVEL[conn.connector_type] == :association
-
-          pairs = []
-          pairs << [conn, :destination] if conn.start_object_id == object_id
-          pairs << [conn, :source] if conn.end_object_id == object_id
-          pairs
-        end
-
-        # Connectors owned by this package: connectors whose start_object is
-        # a classifier in this package and whose type is a package-level
-        # relationship (Association / Dependency). Generalization and
-        # Realization are emitted inside the classifier itself.
-        def package_level_relationships(pkg)
-          emitted = Set.new
-          relationship_sources_in(pkg).flat_map do |obj|
-            @context.connectors_starting_at(obj.ea_object_id).filter_map do |conn|
-              key = RELATIONSHIP_AT_PACKAGE_LEVEL[conn.connector_type]
-              next nil unless key
-              next nil unless emitted.add?(conn.connector_id)
-
-              build_package_relationship(key, conn)
-            end
-          end
-        end
-
-        # Relationship discovery must also see Package objects —
-        # package-to-package Dependency connectors hang off them even
-        # though they never emit as classifiers.
-        def relationship_sources_in(pkg)
-          @context.objects_in_package(pkg.package_id).reject { |o| note?(o) }
+          @plan.anchored_ends(obj)
+               .each { |conn, side| build_association_end(conn, side: side) }
         end
 
         def build_package_relationship(kind, conn)
@@ -383,8 +264,14 @@ module Ea
           end
         end
 
+        def package_level_relationships(pkg)
+          @plan.relationships_in(pkg).filter_map do |kind, conn|
+            build_package_relationship(kind, conn)
+          end
+        end
+
         def package_comments(pkg)
-          notes_in(pkg).map { |obj| build_comment(obj) }
+          @plan.notes_in(pkg).map { |obj| build_comment(obj) }
         end
 
         # ---- Classifier dispatch (OCP registry) --------------------------
@@ -398,16 +285,12 @@ module Ea
 
         # Objects that build no classifier at all (a Component parent, a
         # Note) reach these predicates too, and answer no to both.
-        def capabilities_of(obj)
-          CLASSIFIER_CAPABILITIES.fetch(obj.transformer_type, [])
-        end
-
         def emits_attributes?(obj)
-          capabilities_of(obj).include?(:owned_attribute)
+          @plan.emits_attributes?(obj)
         end
 
         def nests_classifiers?(obj)
-          capabilities_of(obj).include?(:nested_classifier)
+          @plan.nests_classifiers?(obj)
         end
 
         def build_class(obj, xmi_type: nil)
@@ -511,22 +394,10 @@ module Ea
         # source object and the source end for its target object (a
         # reflexive connector lists its destination end once).
         def association_role_attributes(obj)
-          @context.connectors_for(obj.ea_object_id).filter_map do |conn|
-            side = anchored_role_side(conn, obj.ea_object_id)
-            next unless side
+          @plan.role_anchors(obj).filter_map do |conn, side|
             next if role_name_for(conn, side).to_s.empty?
 
             role_attribute(build_association_end(conn, side: side).model)
-          end
-        end
-
-        def anchored_role_side(conn, object_id)
-          return unless RELATIONSHIP_AT_PACKAGE_LEVEL[conn.connector_type] == :association
-
-          if conn.start_object_id == object_id
-            :destination
-          elsif conn.end_object_id == object_id
-            :source
           end
         end
 
@@ -815,35 +686,16 @@ module Ea
           end
         end
 
-        # EA walks classifiers in tree-position order (t_object.TPos,
-        # ties broken by name then object id), not insertion order.
-        # The global LI counter depends on it.
-        def buildable_objects_in(pkg)
-          @context.objects_in_package(pkg.package_id)
-                  .reject { |o| note?(o) || package_object?(o) }
-                  .sort_by { |o| [*Ea::Rules::TreeOrder.key(o), o.ea_object_id] }
-        end
-
         # Children nested under a classifier via t_object.ParentID.
         # Level-1 order in EA's reference is descending object id;
         # deeper levels don't match any column we've found — the LI
         # counters inside deep nests may drift until that's derived.
         def nested_classifiers_under(obj)
-          @context.objects_in_package(obj.package_id)
-                  .select { |o| o.parentid.to_i == obj.ea_object_id && adopted?(o) }
-                  .sort_by { |o| [o.sort_position, -o.ea_object_id] }
-        end
-
-        def notes_in(pkg)
-          @context.objects_in_package(pkg.package_id).select { |o| note?(o) }
-        end
-
-        def note?(obj)
-          %w[Note Text].include?(obj.object_type)
+          @plan.nested_under(obj)
         end
 
         def package_object?(obj)
-          obj.object_type == "Package"
+          @plan.package_object?(obj)
         end
 
         def primitive?(obj)
