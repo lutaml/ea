@@ -13,7 +13,8 @@ module Ea
       #
       # The plan carries NO output shaping: rows and sides in, decisions
       # out. Id allocation, LI-counter ordering and element construction
-      # stay with the shaper.
+      # stay with the shaper. It reads the {Ea::Qea::Database} directly,
+      # so any consumer holding a loaded database can walk.
       class Plan
         # What each classifier kind emits, keyed by EaObject#transformer_type.
         # `:owned_attribute` — emits `<ownedAttribute>` (attributes get
@@ -41,20 +42,21 @@ module Ea
 
         NOTE_TYPES = %w[Note Text].freeze
 
-        def initialize(context)
-          @context = context
+        def initialize(database)
+          @database = database
         end
 
         # Root packages in EA's tree order.
         def root_packages
-          @context.database.packages
-                  .select(&:root?)
-                  .sort_by { |p| Ea::Rules::TreeOrder.key(p) }
+          @database.packages
+                   .select(&:root?)
+                   .sort_by { |p| Ea::Rules::TreeOrder.key(p) }
         end
 
         # Sub-packages of a package, tree-position order.
         def subpackages(pkg)
-          @context.sorted_by_position(@context.child_packages(pkg.package_id))
+          @database.child_packages_for(pkg.package_id)
+                   .sort_by { |p| Ea::Rules::TreeOrder.key(p) }
         end
 
         # The classifiers a package emits, in EA's order: tree-position
@@ -63,30 +65,38 @@ module Ea
         # children nobody adopted — a child can sort before its own
         # parent — after the ones with no parentid at all.
         def classifiers_in(pkg)
-          top_level, orphaned = buildable_objects_in(pkg)
+          top_level, orphaned = inventory_in(pkg)
                                 .reject { |obj| adopted?(obj) }
                                 .partition { |obj| obj.parentid.to_i.zero? }
           top_level + orphaned
+        end
+
+        # Everything in the package a shaper can build, in EA's order,
+        # adopted children included — for shapers whose target model has
+        # no nesting of its own (the UML factory flattens nesting to
+        # package level) and for the adoption split itself.
+        def inventory_in(pkg)
+          buildable_objects_in(pkg)
         end
 
         # Children nested under a classifier via t_object.ParentID.
         # Level-1 order in EA's reference is descending object id;
         # deeper levels don't match any column we've found.
         def nested_under(obj)
-          @context.objects_in_package(obj.package_id)
-                  .select { |o| o.parentid.to_i == obj.ea_object_id && adopted?(o) }
-                  .sort_by { |o| [o.sort_position, -o.ea_object_id] }
+          @database.objects_in_package(obj.package_id)
+                   .select { |o| o.parentid.to_i == obj.ea_object_id && adopted?(o) }
+                   .sort_by { |o| [o.sort_position, -o.ea_object_id] }
         end
 
         # Package-level relationship connectors owned by the package,
         # deduplicated by connector id, in emission order: the package's
-        # objects (notes included as sources — package-to-package
-        # dependencies hang off them) and the connectors starting at
-        # each.
+        # objects (Package objects included as sources — package-to-package
+        # dependencies hang off them — but notes excluded) and the
+        # connectors starting at each.
         def relationships_in(pkg)
           emitted = Set.new
           relationship_sources_in(pkg).flat_map do |obj|
-            @context.connectors_starting_at(obj.ea_object_id).filter_map do |conn|
+            connectors_starting_at(obj.ea_object_id).filter_map do |conn|
               kind = PACKAGE_LEVEL_RELATIONSHIPS[conn.connector_type]
               next nil unless kind
               next nil unless emitted.add?(conn.connector_id)
@@ -102,9 +112,9 @@ module Ea
         # string order; the only key that fits every tied case in the
         # reference exports).
         def anchored_ends(obj)
-          @context.connectors_for(obj.ea_object_id)
-                  .flat_map { |conn| anchored_end_sides(conn, obj.ea_object_id) }
-                  .sort_by { |conn, side| [conn.ea_guid.to_s, side == :destination ? 0 : 1] }
+          @database.connectors_for_object(obj.ea_object_id)
+                   .flat_map { |conn| anchored_end_sides(conn, obj.ea_object_id) }
+                   .sort_by { |conn, side| [conn.ea_guid.to_s, side == :destination ? 0 : 1] }
         end
 
         # The association ends whose ROLE belongs to this classifier
@@ -112,7 +122,7 @@ module Ea
         # for its target object; a reflexive connector lists its
         # destination end once).
         def role_anchors(obj)
-          @context.connectors_for(obj.ea_object_id).filter_map do |conn|
+          @database.connectors_for_object(obj.ea_object_id).filter_map do |conn|
             side = role_anchor_side(conn, obj.ea_object_id)
             side && [conn, side]
           end
@@ -120,7 +130,7 @@ module Ea
 
         # Note objects in a package (they emit as owned comments).
         def notes_in(pkg)
-          @context.objects_in_package(pkg.package_id).select { |o| note?(o) }
+          @database.objects_in_package(pkg.package_id).select { |o| note?(o) }
         end
 
         def note?(obj)
@@ -156,9 +166,9 @@ module Ea
         # before its own parent, and asking a set that the walk is
         # still filling would emit that child twice.
         def buildable_objects_in(pkg)
-          @context.objects_in_package(pkg.package_id)
-                  .reject { |o| note?(o) || package_object?(o) }
-                  .sort_by { |o| [*Ea::Rules::TreeOrder.key(o), o.ea_object_id] }
+          @database.objects_in_package(pkg.package_id)
+                   .reject { |o| note?(o) || package_object?(o) }
+                   .sort_by { |o| [*Ea::Rules::TreeOrder.key(o), o.ea_object_id] }
         end
 
         def adopted?(obj)
@@ -176,7 +186,7 @@ module Ea
           parent_id = obj.parentid.to_i
           return nil unless parent_id.positive?
 
-          parent = @context.object_by_id(parent_id)
+          parent = @database.find_object(parent_id)
           return nil unless parent && parent.package_id == obj.package_id
           return nil unless nests_classifiers?(parent)
 
@@ -193,7 +203,15 @@ module Ea
         end
 
         def relationship_sources_in(pkg)
-          @context.objects_in_package(pkg.package_id).reject { |o| note?(o) }
+          @database.objects_in_package(pkg.package_id).reject { |o| note?(o) }
+        end
+
+        # Connectors whose start (source) object is this one — the walk
+        # assigns a relationship connector to the package owning its
+        # source.
+        def connectors_starting_at(object_id)
+          @database.connectors_for_object(object_id)
+                   .select { |conn| conn.start_object_id == object_id }
         end
 
         def anchored_end_sides(conn, object_id)
