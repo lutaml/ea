@@ -59,7 +59,7 @@ module Ea
           @database = database
           @mdg_registry = mdg_registry
           @context = Context.new(database: database)
-          @plan = Ea::Qea::Walk::Plan.new(@context)
+          @plan = Ea::Qea::Walk::Plan.new(database)
         end
 
         # @return [String] XMI XML document
