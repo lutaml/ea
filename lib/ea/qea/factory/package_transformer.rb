@@ -43,40 +43,36 @@ module Ea
           return pkg unless include_children
 
           # Load child packages
-          child_packages = load_child_packages(ea_package.package_id)
+          child_packages = plan.subpackages(ea_package)
           pkg.packages = child_packages.map do |child_pkg|
             transform_with_hierarchy(child_pkg, include_children: true)
           end
 
           # Load package contents (classes, diagrams, etc.)
-          load_package_contents(pkg, ea_package.package_id)
+          load_package_contents(pkg, ea_package)
 
           pkg
         end
 
         private
 
-        # Load child packages
-        # @param parent_id [Integer] Parent package ID
-        # @return [Array<EaPackage>] Child packages
-        def load_child_packages(parent_id)
-          return [] if parent_id.nil?
-
-          database.child_packages_for(parent_id)
-                  .sort_by { |p| p.tpos || 0 }
+        # The shared walk decisions (Ea::Qea::Walk::Plan). Stateless per
+        # database, so the transformer owns its own instance.
+        def plan
+          @plan ||= Ea::Qea::Walk::Plan.new(database)
         end
 
         # Load package contents (objects and diagrams)
         # @param pkg [Lutaml::Uml::Package] UML package to populate
-        # @param package_id [Integer] EA package ID
-        def load_package_contents(pkg, package_id)
-          return if package_id.nil?
+        # @param ea_package [EaPackage] EA package the contents belong to
+        def load_package_contents(pkg, ea_package)
+          return if ea_package.package_id.nil?
 
           # Load objects (classes, etc.) in this package
-          load_package_objects(pkg, package_id)
+          load_package_objects(pkg, ea_package)
 
           # Load diagrams in this package
-          load_package_diagrams(pkg, package_id)
+          load_package_diagrams(pkg, ea_package.package_id)
         end
 
         # Maps transformer type keys to UML Package collection methods
@@ -88,12 +84,17 @@ module Ea
         }.freeze
 
         # Load objects for a package
+        #
+        # The inventory comes from the shared walk (Ea::Qea::Walk::Plan),
+        # so the package contents follow EA's project-tree order. The
+        # walk's adopted children stay in the flat inventory here: this
+        # document model has no nesting of its own, and dropping them
+        # would silently lose elements the UML document used to carry.
+        #
         # @param pkg [Lutaml::Uml::Package] UML package
-        # @param package_id [Integer] Package ID
-        def load_package_objects(pkg, package_id)
-          ea_objects = database.objects_in_package(package_id)
-
-          ea_objects.each do |ea_obj|
+        # @param ea_package [EaPackage] EA package the objects belong to
+        def load_package_objects(pkg, ea_package)
+          plan.inventory_in(ea_package).each do |ea_obj|
             type_key = ea_obj.transformer_type
             next unless type_key && COLLECTION_FOR_TYPE.key?(type_key)
 

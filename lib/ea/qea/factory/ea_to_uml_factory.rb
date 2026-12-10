@@ -6,7 +6,7 @@ module Ea
       # Main factory for orchestrating EA to UML transformation
       # Implements Facade pattern for complete model transformation
       class EaToUmlFactory
-        attr_reader :database, :options, :resolver
+        attr_reader :database, :options, :resolver, :plan
 
         # Initialize factory with EA database
         # @param database [Ea::Qea::Database] Loaded EA database
@@ -20,6 +20,7 @@ module Ea
           @options = default_options.merge(options)
           @resolver = ReferenceResolver.new
           @transformers = {}
+          @plan = Ea::Qea::Walk::Plan.new(database)
         end
 
         # Create complete UML document from EA database
@@ -62,12 +63,8 @@ module Ea
         # Transform all packages with hierarchy
         # @return [Array<Lutaml::Uml::Package>] Root packages
         def transform_packages
-          root_packages = database.packages.select do |pkg|
-            pkg.parent_id.nil? || pkg.parent_id.zero?
-          end
-
           package_transformer = get_transformer(:package)
-          root_packages.filter_map do |ea_package|
+          plan.root_packages.filter_map do |ea_package|
             uml_package = package_transformer.transform_with_hierarchy(
               ea_package,
               include_children: true
