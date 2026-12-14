@@ -17,6 +17,7 @@ module Ea
       autoload :Cardinality, "ea/qea/rules/cardinality"
       autoload :EnumLiteral, "ea/qea/rules/enum_literal"
       autoload :Generalization, "ea/qea/rules/generalization"
+      autoload :NoteText, "ea/qea/rules/note_text"
     end
   end
 end

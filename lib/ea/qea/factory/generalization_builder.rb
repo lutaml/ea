@@ -36,12 +36,26 @@ module Ea
         def load_association_generalizations(object_id)
           return [] if object_id.nil?
 
-          gen_connectors = Ea::Qea::Rules::Generalization.connectors_from(
-            object_id, database.connectors_for_object(object_id)
-          )
+          gen_connectors = generalization_connectors_from(object_id)
 
           gen_connectors.filter_map do |ea_connector|
             build_assoc_generalization(ea_connector)
+          end
+        end
+
+        # A class's rows for the superclasses it generalizes: the
+        # templates read them off `associations` as
+        # `member_end_type == "inheritance"` and link each target through
+        # `member_end_xmi_id`, as the XMI route lays them for the export's
+        # `<Generalization>` link entries. Only the outgoing ones are the
+        # class's to lay — a superclass names none of its subclasses.
+        # @param object_id [Integer] Object ID
+        # @return [Array<Lutaml::Uml::Association>]
+        def load_inheritance_associations(object_id)
+          return [] if object_id.nil?
+
+          generalization_connectors_from(object_id).filter_map do |ea_connector|
+            build_inheritance_association(ea_connector)
           end
         end
 
@@ -123,6 +137,33 @@ module Ea
             type: "uml:Generalization",
             general: normalize_guid_to_xmi_format(parent_obj.ea_guid,
                                                   "EAID")
+          )
+        end
+
+        # The row a subclass lays for a superclass. A generalization is no
+        # association end — it has no role of its own and carries no
+        # bounds — so the row holds the superclass and nothing else.
+        def build_inheritance_association(ea_connector)
+          parent_obj = find_object_by_id(ea_connector.end_object_id)
+          owner_obj = find_object_by_id(ea_connector.start_object_id)
+          return nil unless parent_obj && owner_obj
+
+          Lutaml::Uml::Association.instantiate(
+            xmi_id: normalize_guid_to_xmi_format(ea_connector.ea_guid, "EAID"),
+            member_end: parent_obj.name,
+            member_end_type: "inheritance",
+            member_end_xmi_id: normalize_guid_to_xmi_format(parent_obj.ea_guid,
+                                                            "EAID"),
+            owner_end: owner_obj.name,
+            owner_end_xmi_id: normalize_guid_to_xmi_format(owner_obj.ea_guid,
+                                                           "EAID")
+          )
+        end
+
+        # The generalization connectors whose child (start) is the object.
+        def generalization_connectors_from(object_id)
+          Ea::Qea::Rules::Generalization.connectors_from(
+            object_id, database.connectors_for_object(object_id)
           )
         end
 

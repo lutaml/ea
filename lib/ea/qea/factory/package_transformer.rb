@@ -24,8 +24,8 @@ module Ea
             # Load and transform tagged values
             pkg.tagged_values = load_tagged_values(ea_package.ea_guid)
 
-            # Load stereotype from t_xref
-            stereotype = load_stereotype(ea_package.ea_guid)
+            # Load the package's applied stereotype
+            stereotype = load_stereotype(ea_package)
             pkg.stereotype = [stereotype] if stereotype
 
             # NOTE: Child packages and contents will be loaded separately
@@ -119,13 +119,14 @@ module Ea
           pkg.diagrams = diagram_transformer.transform_collection(ea_diagrams)
         end
 
-        # Load stereotype from t_xref table
-        # @param ea_guid [String] Element GUID
+        # Load the package's applied stereotype — from its `Stereotypes`
+        # xref, else the Stereotype column of its t_object row
+        # @param ea_package [EaPackage] EA package
         # @return [String, nil] Stereotype value (as string to match XMI format)
-        def load_stereotype(ea_guid)
-          return nil if ea_guid.nil?
+        def load_stereotype(ea_package)
+          return nil if ea_package.nil?
 
-          StereotypeLoader.new(database).load_from_xref(ea_guid)
+          StereotypeLoader.new(database).load_for_package(ea_package)
         end
 
         # Check if an object appears on any diagram

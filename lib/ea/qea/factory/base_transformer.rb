@@ -47,6 +47,20 @@ module Ea
           Ea::Qea::Rules::Cardinality.parse(cardinality_str)
         end
 
+        # Build an association end's cardinality from the free text EA
+        # stores its multiplicity as — the bounds Ea::Rules::EndMultiplicity
+        # reads, as the XMI route reads the same text off a connector end.
+        # @param cardinality_str [String, nil] t_connector.sourcecard /
+        #   destcard
+        # @return [Lutaml::Uml::Cardinality, nil] nil for an end EA leaves
+        #   bare
+        def build_cardinality(cardinality_str)
+          bounds = Ea::Rules::EndMultiplicity.bounds(cardinality_str)
+          return nil unless bounds[:min] || bounds[:max]
+
+          Lutaml::Uml::Cardinality.instantiate(min: bounds[:min], max: bounds[:max])
+        end
+
         # Convert boolean-like values to actual boolean
         # @param value [Object] Value to convert
         # @return [Boolean] Boolean value
@@ -93,14 +107,15 @@ module Ea
           text.gsub("\r\n", "\n")
         end
 
-        # Convert an EA note field (RTF when styled, plain otherwise)
-        # to normalized plain text, stripped as the XMI parser reads it
-        # (a plain note's trailing newline otherwise separates a table
-        # row directive from its cell and the directive renders as text)
-        # @param text [String, nil] RTF or plain note text
+        # Convert an EA note field (RTF when styled, HTML-escaped
+        # otherwise) to normalized plain text, stripped as the XMI parser
+        # reads it (a plain note's trailing newline otherwise separates a
+        # table row directive from its cell and the directive renders as
+        # text)
+        # @param text [String, nil] a QEA note field
         # @return [String, nil] plain text with Unix line endings
         def normalize_note(text)
-          Ea::Rules::NoteText.normalize(text)
+          Ea::Qea::Rules::NoteText.normalize(text)
         end
 
         # Find object by ID

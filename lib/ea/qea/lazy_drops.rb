@@ -108,13 +108,15 @@ module Ea
         end
 
         # The drop-options contract shared by every drop: the QEA
-        # lookup answers the cross-reference surface; the root-model
-        # stand-in carries the EA XMI export root name so
+        # lookup answers the cross-reference surface and the id→name
+        # mapping a connector's ends are recognized through; the
+        # root-model stand-in carries the EA XMI export root name so
         # KlassDrop#absolute_path reproduces the path shape the
         # guidance files pin classes by.
         def drop_options
           {
             lookup: lookup,
+            id_name_mapping: lookup.id_name_mapping,
             xmi_root_model: RootModelFacade.new,
             with_gen: true,
             with_assoc: true,
@@ -293,12 +295,19 @@ module Ea
           @package.ea_guid ? ea_id(@package.ea_guid) : nil
         end
 
+        # The package's note as its definition, through the QEA note rule
+        # the whole-document route reads it with.
         def definition
-          @package.notes ? Ea::Rtf.to_text(@package.notes.to_s) : nil
+          Ea::Qea::Rules::NoteText.normalize(@package.notes)
         end
 
+        # The package's applied stereotype, as the array the package model
+        # carries it in (PackageDrop reads its first entry) — the same
+        # resolution the whole-document PackageTransformer applies.
         def stereotype
-          nil
+          stereotype = Factory::StereotypeLoader.new(@context.database)
+                                               .load_for_package(@package)
+          stereotype ? [stereotype] : nil
         end
 
         def classes
@@ -325,6 +334,10 @@ module Ea
                                 .map { |row| LazyPackage.new(@context, row) }
         end
 
+        # The descendant walk the datamodel-description pipeline makes
+        # reads this name (Lutaml::Uml::Package carries it too).
+        alias children_packages packages
+
         def diagrams
           []
         end
@@ -347,6 +360,12 @@ module Ea
 
         def model
           Model.new(name: "EA_Model")
+        end
+
+        # The XMI export's <xmi:Extension> surface. A QEA source has no
+        # XMI extension document; consumers probe it opportunistically.
+        def extension
+          nil
         end
       end
 
