@@ -11,9 +11,10 @@ module Ea
       # @example Transform a constraint
       #   ea_constraint = Models::EaObjectConstraint.new(
       #     constraint_id: 1,
-      #     object_id: 4,
-      #     constraint: "count(self.legalConstraints) >= 1",
-      #     constraint_type: "Invariant",
+      #     ea_object_id: 4,
+      #     constraint: "lengthOfList",
+      #     notes: "inv: list-&gt;size() = 3",
+      #     constraint_type: "OCL",
       #     weight: 0.0,
       #     status: "Approved"
       #   )
@@ -22,16 +23,21 @@ module Ea
       class ConstraintTransformer < BaseTransformer
         # Transform EA constraint to UML Constraint
         #
+        # The `Constraint` column is the constraint's own name — an OCL
+        # invariant's label — and its `Notes` the body, the OCL listing
+        # itself. The table prints the label (`body`) ahead of the
+        # listing (`definition`), the two fields EA's export writes as an
+        # `<ownedRule>`'s name and body.
+        #
         # @param ea_constraint [Models::EaObjectConstraint] EA constraint model
         # @return [Lutaml::Uml::Constraint, nil] UML constraint or nil
         def transform(ea_constraint)
           return nil unless ea_constraint
 
           fields = {
-            # Generate descriptive name from constraint body or use ID
             name: constraint_name(ea_constraint),
-            # Map constraint properties
-            body: ea_constraint.constraint,
+            body: normalize_note(ea_constraint.constraint),
+            definition: normalize_note(ea_constraint.notes),
             type: ea_constraint.constraint_type,
             weight: ea_constraint.weight&.to_s,
             status: ea_constraint.status
@@ -44,29 +50,16 @@ module Ea
 
         private
 
-        # Generate descriptive name from constraint body
-        #
-        # Extracts the first meaningful part of the constraint body to use
-        # as a descriptive name. Falls back to a generic name if extraction
-        # fails.
+        # The constraint's name, which EA stores in its `Constraint`
+        # column; a constraint without one is named by its id.
         #
         # @param ea_constraint [Models::EaObjectConstraint] EA constraint
-        # @return [String] Constraint name
+        # @return [String, nil] Constraint name
         def constraint_name(ea_constraint)
-          return "constraint_#{ea_constraint.constraint_id}" unless
-            ea_constraint.constraint
+          name = normalize_note(ea_constraint.constraint)
+          return name if name && !name.empty?
 
-          body = ea_constraint.constraint.to_s.strip
-
-          # Try to extract a meaningful name from the constraint body
-          # Take first 50 chars or until special chars
-          name_part = body[0..50].split(/[()<>=\s]/).first&.strip
-
-          if name_part && !name_part.empty?
-            name_part
-          else
-            "constraint_#{ea_constraint.constraint_id}"
-          end
+          "constraint_#{ea_constraint.constraint_id}" if ea_constraint.constraint_id
         end
       end
     end

@@ -108,25 +108,36 @@ module Ea
 
         # ---- <links> section --------------------------------------------
 
-        # One <links> block per element listing the Association
-        # connectors that touch it. The XMI route rebuilds a drop's
-        # association roles from these links: the id names the <connector>
-        # entry that carries the role names, cards and definitions.
+        # The connectors an element's <links> block lists, by the element
+        # name EA gives each: an association names a role, a
+        # generalization a superclass.
+        LINK_CONNECTOR_TYPES = %w[Association Generalization].freeze
+
+        # One <links> block per element listing the Association and
+        # Generalization connectors that touch it, each with start = the
+        # source or child and end = the destination or parent, as EA's
+        # export does. The XMI route rebuilds a drop's association roles
+        # and inheritance rows from these links: the id names the
+        # <connector> entry that carries the role names, cards and
+        # definitions.
         def links_block_for(obj)
-          connectors = association_links_for(obj)
+          connectors = link_connectors_for(obj)
           return "" if connectors.empty?
 
           inner = connectors.map do |conn|
-            %(\t\t\t\t<Association xmi:id="#{@context.xmi_id_for(conn)}" ) +
-              %(start="#{@context.xmi_id_for(@database.find_object(conn.start_object_id))}" ) +
-              %(end="#{@context.xmi_id_for(@database.find_object(conn.end_object_id))}"/>)
+            kind = conn.connector_type
+            [
+              "\t\t\t\t<#{kind} xmi:id=\"#{@context.xmi_id_for(conn)}\"",
+              " start=\"#{@context.xmi_id_for(@database.find_object(conn.start_object_id))}\"",
+              " end=\"#{@context.xmi_id_for(@database.find_object(conn.end_object_id))}\"/>"
+            ].join
           end.join("\n")
           "\t\t\t<links>\n#{inner}\n\t\t\t</links>"
         end
 
-        def association_links_for(obj)
+        def link_connectors_for(obj)
           (@database.collections[:connectors] || []).select do |conn|
-            conn.connector_type == "Association" && conn.ea_guid &&
+            LINK_CONNECTOR_TYPES.include?(conn.connector_type) && conn.ea_guid &&
               [conn.start_object_id, conn.end_object_id].include?(obj.ea_object_id)
           end
         end

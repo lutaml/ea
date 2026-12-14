@@ -27,7 +27,7 @@ module Ea
                 source_obj.ea_guid, "EAID"
               )
               assoc.owner_end_attribute_name = ea_connector.sourcerole
-              assoc.owner_end_cardinality = build_cardinality_from_string(
+              assoc.owner_end_cardinality = build_cardinality(
                 ea_connector.sourcecard
               )
             end
@@ -40,7 +40,7 @@ module Ea
                 target_obj.ea_guid, "EAID"
               )
               assoc.member_end_attribute_name = ea_connector.destrole
-              assoc.member_end_cardinality = build_cardinality_from_string(
+              assoc.member_end_cardinality = build_cardinality(
                 ea_connector.destcard
               )
             end
@@ -66,21 +66,6 @@ module Ea
           return nil if object_id.nil?
 
           database.find_object(object_id)
-        end
-
-        # Build cardinality from string
-        # @param cardinality_str [String] Cardinality string
-        # @return [Lutaml::Uml::Cardinality, nil] Cardinality object
-        def build_cardinality_from_string(cardinality_str)
-          return nil if cardinality_str.nil? || cardinality_str.empty?
-
-          parsed = parse_cardinality(cardinality_str)
-          return nil if parsed[:min].nil? && parsed[:max].nil?
-
-          Lutaml::Uml::Cardinality.new.tap do |card|
-            card.min = parsed[:min]
-            card.max = parsed[:max]
-          end
         end
       end
     end

@@ -45,6 +45,12 @@ module Ea
           }
         end
 
+        # A class's relationships: the generalization its table reads the
+        # superclass chain through, and its association rows — the roles
+        # it navigates, then one row per superclass it generalizes, as
+        # the XMI route lays them. The inheritance rows ride among the
+        # associations because that is where the templates filter
+        # `member_end_type == "inheritance"` from.
         def relationship_fields(ea_object)
           gen_builder = GeneralizationBuilder.new(database)
           assoc_builder = AssociationBuilder.new(database)
@@ -57,7 +63,7 @@ module Ea
                                         .load_association_generalizations(ea_object.ea_object_id),
             associations: assoc_builder.load_class_associations(
               ea_object.ea_object_id, ea_object.ea_guid
-            )
+            ) + gen_builder.load_inheritance_associations(ea_object.ea_object_id)
           }
         end
 

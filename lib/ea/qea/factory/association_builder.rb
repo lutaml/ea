@@ -88,9 +88,12 @@ module Ea
                                    member_obj, member_role, is_start)
         end
 
+        # A class's row for one of its roles. The row's bounds and
+        # definition are the member end's own: the destination end when
+        # the class is the connector's source, the source end otherwise.
         def build_association_record(ea_connector, object_id, owner_xmi_id,
                                      owner_role, member_obj, member_role, is_start)
-          cardinality_str = is_start ? ea_connector.destcard : ea_connector.sourcecard
+          cardinality_str, role_note = member_end_values(ea_connector, is_start)
           member_obj_name = member_obj.name
 
           fields = {
@@ -108,10 +111,33 @@ module Ea
             member_end_cardinality: build_cardinality(cardinality_str)
           }
           fields[:name] = ea_connector.name unless ea_connector.name.nil? || ea_connector.name.empty?
-          fields[:definition] = normalize_note(ea_connector.notes) unless
-            ea_connector.notes.nil? || ea_connector.notes.empty?
+          definition = association_definition(role_note, ea_connector.notes)
+          fields[:definition] = definition if definition
 
           Lutaml::Uml::Association.instantiate(fields)
+        end
+
+        # The bounds and the role note of the end a row reads as its
+        # member end.
+        def member_end_values(ea_connector, is_start)
+          if is_start
+            [ea_connector.destcard, ea_connector.destrolenote]
+          else
+            [ea_connector.sourcecard, ea_connector.sourcerolenote]
+          end
+        end
+
+        # A row's definition is the note of the role it names, which EA
+        # lets a user write on the connector end; the connector's own note
+        # stands in where the end carries none — the order the XMI route
+        # reads them in.
+        def association_definition(role_note, connector_note)
+          note = [role_note, connector_note].find { |text| note_present?(text) }
+          normalize_note(note) if note
+        end
+
+        def note_present?(text)
+          !text.nil? && !text.strip.empty?
         end
 
         def resolve_member_object(ea_connector, is_start)
@@ -150,6 +176,8 @@ module Ea
           )
         end
 
+        # A role's attribute row takes the connector's note as its
+        # definition, as the XMI route reads a property's.
         def build_directional_attribute(role:, peer_obj:, ea_connector:,
                                         cardinality:, obj:, obj_pkg_name:,
                                         is_src: true)
@@ -164,18 +192,6 @@ module Ea
             name_ns: obj_pkg_name,
             type_ns: find_package_name(peer_obj.package_id),
             is_src: is_src
-          )
-        end
-
-        def build_cardinality(cardinality_str)
-          return nil unless cardinality_str && !cardinality_str.empty?
-
-          parsed = parse_cardinality(cardinality_str)
-          return nil unless parsed[:min] || parsed[:max]
-
-          Lutaml::Uml::Cardinality.instantiate(
-            min: parsed[:min],
-            max: parsed[:max]
           )
         end
 
