@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20161101" xmlns:umldi="http://www.omg.org/spec/UML/20161101/UMLDI" xmlns:dc="http://www.omg.org/spec/UML/20161101/UMLDC">
+	<xmi:Documentation exporter="Enterprise Architect" exporterVersion="6.5" exporterID="1624"/>
+	<uml:Model xmi:type="uml:Model" name="TestModel">
+		<packagedElement xmi:type="uml:Package" xmi:id="EAPK_ROOT" name="Root">
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_MATRIX" name="TransformationMatrix">
+				<ownedRule xmi:type="uml:Constraint" xmi:id="EAID_OR0001" name="lengthOfList">
+					<constrainedElement xmi:idref="EAID_MATRIX"/>
+					<specification xmi:type="uml:OpaqueExpression" xmi:id="EAID_COE0001" body="inv: list-&amp;gt;size() = 16"/>
+				</ownedRule>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_ATTR_1" name="matrix">
+					<type xmi:idref="EAID_MATRIX"/>
+				</ownedAttribute>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_POINTCLOUD" name="PointCloud">
+				<ownedRule xmi:type="uml:Constraint" xmi:id="EAID_OR0002" name="inlineOrExternalPointCloud">
+					<constrainedElement xmi:idref="EAID_POINTCLOUD"/>
+					<specification xmi:type="uml:OpaqueExpression" xmi:id="EAID_COE0002" body="inv: (points-&gt;notEmpty() and mimeType-&gt;isEmpty())&#xA;xor (points-&gt;isEmpty() and mimeType-&gt;notEmpty())"/>
+				</ownedRule>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_PLAIN" name="Plain"/>
+			<ownedRule xmi:type="uml:Constraint" xmi:id="EAID_OR0003">
+				<constrainedElement xmi:idref="EAID_MATRIX"/>
+				<specification xmi:type="uml:OpaqueExpression" xmi:id="EAID_COE0003" body="lengthOfList : inv: list-&gt;size() = 16"/>
+			</ownedRule>
+		</packagedElement>
+	</uml:Model>
+	<xmi:Extension extender="Enterprise Architect" extenderID="6.5">
+		<elements>
+			<element xmi:idref="EAID_MATRIX" xmi:type="uml:Class" name="TransformationMatrix" scope="public">
+				<model package="EAPK_ROOT" ea_localid="1" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public"/>
+				<links/>
+			</element>
+			<element xmi:idref="EAID_POINTCLOUD" xmi:type="uml:Class" name="PointCloud" scope="public">
+				<model package="EAPK_ROOT" ea_localid="2" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public"/>
+				<links/>
+			</element>
+			<element xmi:idref="EAID_PLAIN" xmi:type="uml:Class" name="Plain" scope="public">
+				<model package="EAPK_ROOT" ea_localid="3" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public"/>
+				<links/>
+			</element>
+		</elements>
+		<connectors>
+			<connector xmi:idref="EAID_CONN_END_CONSTRAINT">
+				<source xmi:idref="EAID_PLAIN">
+					<model ea_localid="3" type="Class" name="Plain"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Unspecified;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</source>
+				<target xmi:idref="EAID_PLAIN">
+					<model ea_localid="3" type="Class" name="Plain"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="none" containment="Unspecified"/>
+					<constraints>
+						<constraint name="mustExist" type="Invariant" weight="1.0" status="Approved"/>
+					</constraints>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Unspecified;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</target>
+				<model ea_localid="20"/>
+				<properties ea_type="Association" direction="Unspecified"/>
+				<documentation/>
+				<extendedProperties virtualInheritance="0"/>
+			</connector>
+		</connectors>
+	</xmi:Extension>
+</xmi:XMI>

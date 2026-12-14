@@ -37,7 +37,7 @@ module Ea
       end
 
       def self.read(source)
-        source.respond_to?(:read) ? source.read : File.read(source.to_s)
+        SourceText.read(source)
       end
 
       def self.build_drop_options(parser)

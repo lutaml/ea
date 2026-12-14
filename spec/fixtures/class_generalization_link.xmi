@@ -1,0 +1,51 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20161101" xmlns:umldi="http://www.omg.org/spec/UML/20161101/UMLDI" xmlns:dc="http://www.omg.org/spec/UML/20161101/UMLDC">
+	<xmi:Documentation exporter="Enterprise Architect" exporterVersion="6.5" exporterID="1624"/>
+	<uml:Model xmi:type="uml:Model" name="TestModel">
+		<packagedElement xmi:type="uml:Package" xmi:id="EAPK_ROOT" name="Root">
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_SUPER" name="Super"/>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_SUB" name="Sub">
+				<generalization xmi:type="uml:Generalization" xmi:id="EAID_GEN_1" general="EAID_SUPER" isSubstitutable="true"/>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_SUB_SUB" name="SubSub">
+				<generalization xmi:type="uml:Generalization" xmi:id="EAID_GEN_2" general="EAID_SUB" isSubstitutable="true"/>
+			</packagedElement>
+			<packagedElement xmi:type="uml:DataType" xmi:id="EAID_TYPED" name="Typed">
+				<generalization xmi:type="uml:Generalization" xmi:id="EAID_GEN_3" general="EAID_SUPER" isSubstitutable="true"/>
+			</packagedElement>
+		</packagedElement>
+	</uml:Model>
+	<xmi:Extension extender="Enterprise Architect" extenderID="6.5">
+		<elements>
+			<element xmi:idref="EAID_SUPER" xmi:type="uml:Class" name="Super" scope="public">
+				<model package="EAPK_ROOT" ea_localid="1" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public"/>
+				<links>
+					<Generalization xmi:id="EAID_GEN_1" start="EAID_SUB" end="EAID_SUPER"/>
+				</links>
+			</element>
+			<element xmi:idref="EAID_SUB" xmi:type="uml:Class" name="Sub" scope="public">
+				<model package="EAPK_ROOT" ea_localid="2" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public"/>
+				<links>
+					<Generalization xmi:id="EAID_GEN_1" start="EAID_SUB" end="EAID_SUPER"/>
+					<Generalization xmi:id="EAID_GEN_2" start="EAID_SUB_SUB" end="EAID_SUB"/>
+				</links>
+			</element>
+			<element xmi:idref="EAID_SUB_SUB" xmi:type="uml:Class" name="SubSub" scope="public">
+				<model package="EAPK_ROOT" ea_localid="3" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public"/>
+				<links>
+					<Generalization xmi:id="EAID_GEN_2" start="EAID_SUB_SUB" end="EAID_SUB"/>
+				</links>
+			</element>
+			<element xmi:idref="EAID_TYPED" xmi:type="uml:DataType" name="Typed" scope="public">
+				<model package="EAPK_ROOT" ea_localid="4" ea_eleType="element"/>
+				<properties isSpecification="false" sType="DataType" nType="0" scope="public"/>
+				<links>
+					<Generalization xmi:id="EAID_GEN_3" start="EAID_TYPED" end="EAID_SUPER"/>
+				</links>
+			</element>
+		</elements>
+	</xmi:Extension>
+</xmi:XMI>

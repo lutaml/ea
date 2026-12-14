@@ -16,29 +16,43 @@ module Ea
       class << self
         # Parse an XMI file into a UML Document.
         def parse(xml)
-          new.parse(get_xmi_model(xml))
+          xmi_model, owned_rules = load(xml)
+          new.parse(xmi_model, owned_rules: owned_rules)
         end
 
         # Parse XMI and serialize to Liquid drops for template rendering.
         def serialize_to_liquid(xml, guidance = nil)
-          new.serialize_to_liquid(get_xmi_model(xml), guidance)
+          xmi_model, owned_rules = load(xml)
+          new.serialize_to_liquid(xmi_model, guidance, owned_rules: owned_rules)
         end
 
         private
 
-        def get_xmi_model(xml)
-          ::Xmi::Sparx::Root.parse_xml(File.read(xml))
+        # @param xml [String, #read] a path, or an IO over the export
+        # @return [Array(Xmi::Sparx::Root, Hash)] the typed model plus the
+        #   classifier invariants, which only the export's text carries
+        def load(xml)
+          text = SourceText.read(xml)
+          [::Xmi::Sparx::Root.parse_xml(text), OwnedRuleReader.read(text)]
         end
       end
 
       # Public instance methods
 
-      def parse(xmi_model)
+      # @param xmi_model [Xmi::Sparx::Root]
+      # @param owned_rules [Hash{String => Array<OwnedRuleReader::Rule>}, nil]
+      #   each classifier's `<ownedRule>` invariants keyed by xmi id; the
+      #   xmi gem does not model them, so the reader of the export's text
+      #   supplies them (see OwnedRuleReader). Without them a classifier
+      #   carries no invariants.
+      def parse(xmi_model, owned_rules: nil)
+        @owned_rules = owned_rules
         setup_model(xmi_model)
         build_document(xmi_model)
       end
 
-      def serialize_to_liquid(xmi_model, guidance = nil)
+      def serialize_to_liquid(xmi_model, guidance = nil, owned_rules: nil)
+        @owned_rules = owned_rules
         setup_model(xmi_model)
         document = build_document(xmi_model)
         lookup = LookupService.new(self, guidance)
@@ -396,7 +410,8 @@ module Ea
           k.stereotype = [k_st] if k_st
 
           k.attributes = build_class_attributes(klass)
-          k.associations = build_associations(klass.id)
+          k.associations = build_associations(klass.id) +
+                           build_inheritances(klass.id)
           k.operations = build_operations(klass)
           k.constraints = build_constraints(klass.id)
           k.association_generalization = build_assoc_generalizations(klass)
@@ -500,17 +515,56 @@ module Ea
         end
       end
 
+      # A classifier's association rows: the associations it navigates. EA
+      # lists an association on both participating elements — twice on a
+      # reflexive one — so a link is read once per classifier.
       def build_associations(xmi_id)
         matched_element = xmi_index&.find_element(xmi_id)
-        return if !matched_element || !matched_element.links
+        return [] if !matched_element || !matched_element.links
 
-        links = []
-        matched_element.links.each do |link|
-          links << link.association if link.association.any?
-        end
+        association_links(matched_element)
+          .filter_map { |link| build_association(link, xmi_id) }
+      end
 
-        links.flatten.compact.filter_map do |assoc|
-          build_association(assoc, xmi_id)
+      # A class's rows for the superclasses it generalizes. The templates
+      # read them as `member_end_type == "inheritance"` and resolve each
+      # target through `member_end_xmi_id`; only the outgoing ones are this
+      # class's to lay, a superclass naming none of its subclasses.
+      def build_inheritances(xmi_id)
+        matched_element = xmi_index&.find_element(xmi_id)
+        return [] if !matched_element || !matched_element.links
+
+        generalization_links(matched_element)
+          .filter_map { |link| build_inheritance(link, xmi_id) }
+      end
+
+      # The element's association links, each read once.
+      def association_links(matched_element)
+        Array(matched_element.links).flat_map(&:association)
+                                  .select { |link| link.is_a?(::Xmi::Sparx::Element::Association) }
+                                  .uniq(&:id)
+      end
+
+      def generalization_links(matched_element)
+        Array(matched_element.links).flat_map(&:generalization).uniq(&:id)
+      end
+
+      # The row a subclass lays for a superclass. A generalization is no
+      # association end — it has no role of its own and carries no bounds —
+      # so the row holds the superclass and nothing else.
+      def build_inheritance(link, xmi_id)
+        return nil unless link.start == xmi_id
+
+        member_end, member_end_type, member_end_xmi_id =
+          generalization_association(xmi_id, link)
+
+        ::Lutaml::Uml::Association.new.tap do |association|
+          association.xmi_id = link.id
+          association.member_end = member_end
+          association.member_end_type = member_end_type
+          association.member_end_xmi_id = member_end_xmi_id
+          association.owner_end = lookup_entity_name(xmi_id)
+          association.owner_end_xmi_id = xmi_id
         end
       end
 
@@ -537,17 +591,18 @@ module Ea
         # EA records a role as the owning classifier's property whose type
         # is the far end: the member-end role is the owner's property for
         # the association, the owner-end role the member's other one. A
-        # connector end's own name is its element's name, which stands in
-        # only where the model lists no property.
+        # connector end's own role name stands in only where the model
+        # lists no property.
         member_role = find_owner_attribute_name(xmi_id, assoc.id)
         member_end_attribute_name = member_role || connector_end_name
         owner_end_attribute_name =
           role_attributes_for(member_end_xmi_id, assoc.id)
           .find { |name| name != member_role }
 
-        return nil unless member_end &&
-                          ((member_end_type != "aggregation") ||
-                           (member_end_type == "aggregation" && member_end_attribute_name))
+        # A row is a role this classifier navigates to. A link whose far
+        # end has no role of its own is the other classifier's row, and its
+        # element's name is not a role here — so the link lays no row.
+        return nil unless member_end && member_end_attribute_name
 
         ::Lutaml::Uml::Association.new.tap do |association|
           association.xmi_id = assoc.id
@@ -590,7 +645,25 @@ module Ea
         end
       end
 
+      # A classifier's constraints: the invariants its own `<ownedRule>`
+      # children declare, and any constraint a connector end of the same id
+      # carries. The template reads `body` as the constraint's label and
+      # `definition` as its OCL listing.
       def build_constraints(klass_id)
+        owned_rule_constraints(klass_id) + connector_constraints(klass_id)
+      end
+
+      def owned_rule_constraints(klass_id)
+        Array(@owned_rules&.[](klass_id)).map do |rule|
+          ::Lutaml::Uml::Constraint.new.tap do |con|
+            con.name = rule.name
+            con.body = rule.name
+            con.definition = rule.body
+          end
+        end
+      end
+
+      def connector_constraints(klass_id)
         connector_node = fetch_connector(klass_id)
         return [] if connector_node.nil?
 
@@ -601,6 +674,7 @@ module Ea
         constraints.map do |constraint|
           ::Lutaml::Uml::Constraint.new.tap do |con|
             con.name = CGI.unescapeHTML(constraint.name)
+            con.body = CGI.unescapeHTML(constraint.name)
             con.type = constraint.type
             con.weight = constraint.weight
             con.status = constraint.status
@@ -889,21 +963,18 @@ module Ea
         [extract_cardinality(assoc_connector), extract_attribute_name(assoc_connector)]
       end
 
+      # An end's multiplicity as the connector end's `type` element
+      # carries it, read by the rule the QEA route reads a connector
+      # row's bounds with (Ea::Rules::EndMultiplicity).
       def extract_cardinality(assoc_connector)
-        assoc_connector_type = assoc_connector.type
-        min = nil
-        max = nil
-        if assoc_connector_type&.multiplicity
-          cardinality = assoc_connector_type.multiplicity.split("..")
-          # EA bare "*" means unbounded (0..*)
-          cardinality.unshift("0") if cardinality.length == 1
-          min, max = cardinality
-        end
-        cardinality_min_max_value(min, max)
+        bounds = Ea::Rules::EndMultiplicity.bounds(assoc_connector.type&.multiplicity)
+        cardinality_min_max_value(bounds[:min], bounds[:max])
       end
 
+      # The role a connector end carries, which is its `role` element's own
+      # name. The end's element name is a class name, not a role.
       def extract_attribute_name(assoc_connector)
-        assoc_connector.role ? assoc_connector.model.name : nil
+        assoc_connector.role&.name
       end
 
       def generalization_association(owner_xmi_id, link)
@@ -965,14 +1036,25 @@ module Ea
       end
 
       # A classifier's properties that are ends of one association, in
-      # document order.
+      # document order. A connector that realises an association class is
+      # written on the properties as the association class's own id, so both
+      # ids name the same association here.
       def role_attributes_for(owner_xmi_id, assoc_id)
         owner_node = find_packaged_element_by_id(owner_xmi_id)
         return [] unless owner_node&.owned_attribute
 
         owner_node.owned_attribute.filter_map do |owned_attr|
-          owned_attr.name if owned_attr.association == assoc_id
+          owned_attr.name if association_ids_for(assoc_id)
+                              .include?(owned_attr.association)
         end
+      end
+
+      # The ids an association is written under: its connector's, and the
+      # association class's when the connector realises one.
+      def association_ids_for(assoc_id)
+        associationclass = fetch_connector(assoc_id)
+                             &.extended_properties&.associationclass
+        associationclass ? [assoc_id, associationclass] : [assoc_id]
       end
 
       # --- Connector lookup index ---
