@@ -9,7 +9,9 @@ module Ea
   module Xmi
     autoload :Parser, "ea/xmi/parser"
     autoload :LookupService, "ea/xmi/lookup_service"
+    autoload :OwnedRuleReader, "ea/xmi/owned_rule_reader"
     autoload :Slicer, "ea/xmi/slicer"
+    autoload :SourceText, "ea/xmi/source_text"
     autoload :Loader, "ea/xmi/loader"
     autoload :Loaded, "ea/xmi/loader"
 

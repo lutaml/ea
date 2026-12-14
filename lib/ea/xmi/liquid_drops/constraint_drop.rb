@@ -12,6 +12,16 @@ module Ea
           @model.name
         end
 
+        # The constraint's label, as the templates spell it out.
+        def body
+          @model.body || @model.name
+        end
+
+        # The constraint's own text — an invariant's OCL listing.
+        def definition
+          @model.definition
+        end
+
         def type
           @model.type
         end

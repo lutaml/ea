@@ -1,0 +1,113 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20161101" xmlns:umldi="http://www.omg.org/spec/UML/20161101/UMLDI" xmlns:dc="http://www.omg.org/spec/UML/20161101/UMLDC">
+	<xmi:Documentation exporter="Enterprise Architect" exporterVersion="6.5" exporterID="1624"/>
+	<uml:Model xmi:type="uml:Model" name="TestModel">
+		<packagedElement xmi:type="uml:Package" xmi:id="EAPK_ROOT" name="Root">
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_OWNER" name="Owner">
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_DST_PEER" name="peer" association="EAID_CONN_1" aggregation="composite">
+					<type xmi:idref="EAID_PEER"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI0001" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI0002" value="1"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_DST_RELATED" name="relatedTo" association="EAID_RELLINK">
+					<type xmi:idref="EAID_OWNER"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI0003" value="*"/>
+				</ownedAttribute>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_PEER" name="Peer"/>
+			<packagedElement xmi:type="uml:AssociationClass" xmi:id="EAID_RELLINK" name="Relation">
+				<memberEnd xmi:idref="EAID_DST_RELATED"/>
+				<ownedEnd xmi:type="uml:Property" xmi:id="EAID_SRC_RELATED" association="EAID_RELLINK">
+					<type xmi:idref="EAID_OWNER"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI0004" value="*"/>
+				</ownedEnd>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Association" xmi:id="EAID_CONN_1">
+				<memberEnd xmi:idref="EAID_DST_PEER"/>
+				<ownedEnd xmi:type="uml:Property" xmi:id="EAID_SRC_PEER" association="EAID_CONN_1">
+					<type xmi:idref="EAID_OWNER"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI0005" value="0"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI0006" value="1"/>
+				</ownedEnd>
+			</packagedElement>
+		</packagedElement>
+	</uml:Model>
+	<xmi:Extension extender="Enterprise Architect" extenderID="6.5">
+		<elements>
+			<element xmi:idref="EAID_OWNER" xmi:type="uml:Class" name="Owner" scope="public">
+				<model package="EAPK_ROOT" ea_localid="1" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public"/>
+				<links>
+					<Association xmi:id="EAID_CONN_1" start="EAID_OWNER" end="EAID_PEER"/>
+					<Association xmi:id="EAID_CONN_2" start="EAID_OWNER" end="EAID_OWNER"/>
+					<Association xmi:id="EAID_CONN_2" start="EAID_OWNER" end="EAID_OWNER"/>
+				</links>
+			</element>
+			<element xmi:idref="EAID_PEER" xmi:type="uml:Class" name="Peer" scope="public">
+				<model package="EAPK_ROOT" ea_localid="2" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public"/>
+				<links>
+					<Association xmi:id="EAID_CONN_1" start="EAID_OWNER" end="EAID_PEER"/>
+				</links>
+			</element>
+		</elements>
+		<connectors>
+			<connector xmi:idref="EAID_CONN_1">
+				<source xmi:idref="EAID_OWNER">
+					<model ea_localid="1" type="Class" name="Owner"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="composite" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Unspecified;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</source>
+				<target xmi:idref="EAID_PEER">
+					<model ea_localid="2" type="Class" name="Peer"/>
+					<role name="peer" stereotype="Property" visibility="Public" targetScope="instance"/>
+					<type multiplicity="1" aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="true"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Navigable;"/>
+					<documentation value="Relates a peer."/>
+					<xrefs/>
+					<tags/>
+				</target>
+				<model ea_localid="10"/>
+				<properties ea_type="Association" direction="Source -&gt; Destination"/>
+				<documentation/>
+				<extendedProperties virtualInheritance="0"/>
+			</connector>
+			<connector xmi:idref="EAID_CONN_2">
+				<source xmi:idref="EAID_OWNER">
+					<model ea_localid="1" type="Class" name="Owner"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type multiplicity="*" aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Unspecified;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</source>
+				<target xmi:idref="EAID_OWNER">
+					<model ea_localid="1" type="Class" name="Owner"/>
+					<role name="relatedTo" stereotype="Property" visibility="Public" targetScope="instance"/>
+					<type multiplicity="*" aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="true"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Navigable;"/>
+					<documentation value="Relates a related owner."/>
+					<xrefs/>
+					<tags/>
+				</target>
+				<model ea_localid="11"/>
+				<properties ea_type="Association" direction="Source -&gt; Destination"/>
+				<documentation/>
+				<extendedProperties virtualInheritance="0" associationclass="EAID_RELLINK"/>
+			</connector>
+		</connectors>
+	</xmi:Extension>
+</xmi:XMI>
