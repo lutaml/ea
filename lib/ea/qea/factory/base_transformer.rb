@@ -138,14 +138,16 @@ module Ea
         end
 
         # Load and transform attributes for an object, in the order EA's
-        # export writes them: by position, ties by name.
+        # XMI export writes them: by name, case-insensitive.
         # @param object_id [Integer] Object ID
         # @return [Array<Lutaml::Uml::TopElementAttribute>] UML attributes
         def load_attributes(object_id)
           return [] if object_id.nil?
 
           ea_attributes = database.attributes_for_object(object_id)
-                                  .sort_by { |a| Ea::Rules::AttributeOrder.key(a) }
+                                  .sort_by do |a|
+            [a.name.to_s.downcase, a.name.to_s]
+          end
           AttributeTransformer.new(database).transform_collection(ea_attributes)
         end
 

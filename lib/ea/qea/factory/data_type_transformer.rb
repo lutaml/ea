@@ -108,7 +108,7 @@ module Ea
             next unless assoc && assoc.owner_end_xmi_id == normalized_xmi_id
 
             assoc
-          end
+          end.sort_by { |assoc| assoc.xmi_id.to_s }
         end
       end
     end
