@@ -293,7 +293,7 @@ module Ea
         end
 
         def xmi_id
-          @package.ea_guid ? ea_id(@package.ea_guid) : nil
+          @package.ea_guid ? ea_id(@package.ea_guid, "EAPK") : nil
         end
 
         # The package's note as its definition, through the QEA note rule
@@ -349,8 +349,8 @@ module Ea
 
         private
 
-        def ea_id(guid)
-          Ea::GuidFormat.ea_guid_to_xmi_id(guid)
+        def ea_id(guid, prefix)
+          Ea::GuidFormat.ea_guid_to_xmi_id(guid, prefix: prefix)
         end
 
         # The package's objects in EA's project-tree order, which its XMI
@@ -538,19 +538,22 @@ module Ea
               next unless package&.ea_guid
 
               map[id] = Record.new(
-                id: Ea::GuidFormat.ea_guid_to_xmi_id(package.ea_guid),
+                id: Ea::GuidFormat.ea_guid_to_xmi_id(package.ea_guid,
+                                                     prefix: "EAPK"),
                 name: package.name, type: "uml:Package"
               )
             end
             @context.database.packages.each do |package|
               next unless package.ea_guid
 
-              id = Ea::GuidFormat.ea_guid_to_xmi_id(package.ea_guid)
+              id = Ea::GuidFormat.ea_guid_to_xmi_id(package.ea_guid,
+                                                    prefix: "EAPK")
               parent = @context.database.find_package(package.parent_id)
               next unless parent&.ea_guid
 
               map[id] = Record.new(
-                id: Ea::GuidFormat.ea_guid_to_xmi_id(parent.ea_guid),
+                id: Ea::GuidFormat.ea_guid_to_xmi_id(parent.ea_guid,
+                                                     prefix: "EAPK"),
                 name: parent.name, type: "uml:Package"
               )
             end

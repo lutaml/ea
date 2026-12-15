@@ -65,7 +65,9 @@ RSpec.describe "QEA lazy package stereotype" do
     package = package_named("CityObjectGroup")
 
     expect(package.name).to eq("CityObjectGroup")
-    expect(package.xmi_id).to eq(parity_xmi_id("P", 3))
+    expect(package.xmi_id).to eq(
+      Ea::GuidFormat.ea_guid_to_xmi_id(parity_guid("P", 3), prefix: "EAPK"),
+    )
   end
 
   # The package metadata table of the plugin's

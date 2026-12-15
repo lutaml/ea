@@ -76,7 +76,8 @@ module Ea
           return nil unless package&.ea_guid
 
           ParentElement.new(
-            id: Ea::GuidFormat.ea_guid_to_xmi_id(package.ea_guid),
+            id: Ea::GuidFormat.ea_guid_to_xmi_id(package.ea_guid,
+                                                 prefix: "EAPK"),
             name: package.name
           )
         end
@@ -217,7 +218,8 @@ module Ea
             database.packages.each do |package|
               next unless package.ea_guid
 
-              map[Ea::GuidFormat.ea_guid_to_xmi_id(package.ea_guid)] = package.name
+              map[Ea::GuidFormat.ea_guid_to_xmi_id(package.ea_guid,
+                                                   prefix: "EAPK")] = package.name
             end
             map
           end
@@ -226,7 +228,8 @@ module Ea
         def package_by_xmi_id(xmi_id)
           database.packages.find do |package|
             package.ea_guid &&
-              Ea::GuidFormat.ea_guid_to_xmi_id(package.ea_guid) == xmi_id
+              Ea::GuidFormat.ea_guid_to_xmi_id(package.ea_guid,
+                                               prefix: "EAPK") == xmi_id
           end
         end
 
