@@ -56,7 +56,10 @@ module Ea
       # ---- MDG.Technology format (lutaml-model) ----
 
       def build_from_mdg_technology
-        tech = Xml::Technology.from_xml(xml)
+        # The model is read once, never written back; skipping the
+        # declaration plan keeps lutaml off leptris's native namespace
+        # snapshot, which crashes the VM on formatted documents.
+        tech = Xml::Technology.from_xml(xml, import_declaration_plan: :skip)
         Document.new(
           technology_name: tech.documentation&.name || "Unknown",
           classifiers: [],

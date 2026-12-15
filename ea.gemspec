@@ -53,11 +53,8 @@ Gem::Specification.new do |spec|
   spec.add_dependency "liquid", "~> 5.14"
   # XML via moxml (default adapter: leptris) — the gem parses every
   # document through it; moxml declares no adapter dependencies, so
-  # the leptris gem is ours to pin. 1.9.470.0 and 1.9.470.1 crash the
-  # VM natively (Bus Error / Segmentation fault in
-  # leptris_element_namespace_declarations_snapshot while MDG models
-  # parse); excluded until a fixed release lands.
-  spec.add_dependency "leptris", "~> 1.9.455", "!= 1.9.470.0", "!= 1.9.470.1"
+  # the leptris gem is ours to pin.
+  spec.add_dependency "leptris", "~> 1.9.455"
   spec.add_dependency "moxml", "~> 0.6.28"
   spec.add_dependency "thor", "~> 1.5.0"
   spec.add_dependency "xmi", "~> 0.7.5"
