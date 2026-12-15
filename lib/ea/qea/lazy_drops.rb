@@ -268,6 +268,7 @@ module Ea
         def packages
           @packages ||= @context.database.packages
                                 .reject { |package| parent(package) }
+                                .sort_by { |package| Ea::Rules::TreeOrder.key(package) }
                                 .map { |package| LazyPackage.new(@context, package) }
         end
 
@@ -311,26 +312,24 @@ module Ea
         end
 
         def classes
-          @classes ||= @context.database.objects_in_package(@package.package_id)
-                               .select(&:uml_class?)
-                               .map { |row| @context.klass_for(row.ea_object_id) }
-                               .compact
+          @classes ||= members.select(&:uml_class?)
+                              .map { |row| @context.klass_for(row.ea_object_id) }
+                              .compact
         end
 
         def enums
-          @enums ||= @context.database.objects_in_package(@package.package_id)
-                             .select(&:enumeration?)
-                             .filter_map { |row| @context.enum_for(row.ea_object_id) }
+          @enums ||= members.select(&:enumeration?)
+                            .filter_map { |row| @context.enum_for(row.ea_object_id) }
         end
 
         def data_types
-          @data_types ||= @context.database.objects_in_package(@package.package_id)
-                                  .select(&:data_type?)
-                                  .filter_map { |row| @context.data_type_for(row.ea_object_id) }
+          @data_types ||= members.select(&:data_type?)
+                                 .filter_map { |row| @context.data_type_for(row.ea_object_id) }
         end
 
         def packages
           @packages ||= @context.database.child_packages_for(@package.package_id)
+                                .sort_by { |row| Ea::Rules::TreeOrder.key(row) }
                                 .map { |row| LazyPackage.new(@context, row) }
         end
 
@@ -352,6 +351,13 @@ module Ea
 
         def ea_id(guid)
           Ea::GuidFormat.ea_guid_to_xmi_id(guid)
+        end
+
+        # The package's objects in EA's project-tree order, which its XMI
+        # export writes them in.
+        def members
+          @members ||= @context.database.objects_in_package(@package.package_id)
+                                  .sort_by { |row| Ea::Rules::TreeOrder.key(row) }
         end
       end
 

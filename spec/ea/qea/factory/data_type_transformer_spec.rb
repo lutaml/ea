@@ -120,5 +120,18 @@ RSpec.describe Ea::Qea::Factory::DataTypeTransformer do
       expect(new_feature.definition).to eq("The object after.")
       expect(new_feature.association).to start_with("EAID_86800000")
     end
+
+    it "lists associations in xmi id order" do
+      stub_transaction_database
+      allow(database).to receive(:connectors_for_object)
+        .with(7572)
+        .and_return([role(8680, "newFeature", "The object after."),
+                     role(8679, "oldFeature", "The object before.")])
+
+      associations = transformer.transform(transaction).associations
+
+      expect(associations.map(&:member_end_attribute_name))
+        .to eq %w[oldFeature newFeature]
+    end
   end
 end

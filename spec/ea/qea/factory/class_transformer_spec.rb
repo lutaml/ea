@@ -143,6 +143,36 @@ RSpec.describe Ea::Qea::Factory::ClassTransformer do
       expect(result.associations.map(&:member_end_attribute_name)).to include("property")
     end
 
+    it "lists associations in xmi id order", :aggregate_failures do
+      owner = Ea::Qea::Models::EaObject.new(
+        ea_object_id: 1, object_type: "Class", name: "Person",
+        ea_guid: "{PERSON-GUID}"
+      )
+      target = Ea::Qea::Models::EaObject.new(
+        ea_object_id: 2, object_type: "Class", name: "Building",
+        ea_guid: "{BUILDING-GUID}"
+      )
+      second = Ea::Qea::Models::EaConnector.new(
+        connector_id: 1, connector_type: "Association",
+        ea_guid: "{BBBB0000-0000-4000-8000-000000000001}",
+        start_object_id: 1, end_object_id: 2,
+        sourcerole: "owner", destrole: "second", destcard: "0..1"
+      )
+      first = Ea::Qea::Models::EaConnector.new(
+        connector_id: 2, connector_type: "Association",
+        ea_guid: "{AAAA0000-0000-4000-8000-000000000001}",
+        start_object_id: 1, end_object_id: 2,
+        sourcerole: "owner", destrole: "first", destcard: "0..1"
+      )
+      database.add_collection(:objects, [owner, target])
+      database.add_collection(:connectors, [second, first])
+
+      result = transformer.transform(owner)
+
+      expect(result.associations.map(&:member_end_attribute_name))
+        .to eq %w[first second]
+    end
+
     it "loads and transforms operations", :aggregate_failures do
       ea_obj = Ea::Qea::Models::EaObject.new(
         ea_object_id: 1,

@@ -17,7 +17,7 @@ module Ea
 
           assoc_connectors.filter_map do |ea_connector|
             build_association(ea_connector, object_id, normalized_owner_xmi_id)
-          end
+          end.sort_by { |assoc| assoc.xmi_id.to_s }
         end
 
         def load_association_attributes(object_id)

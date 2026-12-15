@@ -55,6 +55,12 @@ RSpec.describe Ea::Qea::LazyDrops do
     expect(record.id).to eq(context.object_xmi_id(database.find_object(8903)))
   end
 
+  it "orders a package's elements as EA's XMI export writes them" do
+    package = Ea::Qea::LazyDrops::LazyPackage.new(context, database.find_package(924))
+
+    expect(package.classes.map(&:name)).to eq %w[alpha GM_Point Zebra]
+  end
+
   it "carries with_assoc in the drop options, as the XMI loader does" do
     expect(context.drop_options[:with_assoc]).to be(true)
   end
