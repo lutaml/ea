@@ -95,3 +95,29 @@ RSpec.describe "QEA lazy package stereotype" do
       .to eq("None")
   end
 end
+
+# The datamodel-description pipeline's entity and diagram dictionaries
+# walk every package below the one they stand at through
+# `children_packages`; Lutaml::Uml::Package answers the subtree there,
+# so the lazy package must too (direct children alone drop the nested
+# packages from those dictionaries).
+RSpec.describe "QEA lazy package descendants" do
+  let(:database) { build_parity_database }
+  let(:context) { Ea::Qea::LazyDrops.for(database) }
+  let(:document) { Ea::Qea::LazyDrops::LazyDocument.new(context) }
+
+  it "answers the whole subtree like Lutaml::Uml::Package" do
+    model = document.packages.find { |p| p.name == "Model" }
+
+    names = model.children_packages.map(&:name)
+
+    expect(names).to include("CityGML", "CityObjectGroup")
+  end
+
+  it "does not list a package twice" do
+    model = document.packages.find { |p| p.name == "Model" }
+
+    expect(model.children_packages.map(&:name).uniq.length)
+      .to eq(model.children_packages.map(&:name).length)
+  end
+end
