@@ -334,9 +334,15 @@ module Ea
                                 .map { |row| LazyPackage.new(@context, row) }
         end
 
-        # The descendant walk the datamodel-description pipeline makes
-        # reads this name (Lutaml::Uml::Package carries it too).
-        alias children_packages packages
+        # Every package below this one, the subtree shape
+        # Lutaml::Uml::Package#children_packages offers — the walk the
+        # datamodel-description pipeline's entity and diagram
+        # dictionaries read.
+        def children_packages
+          packages.flat_map do |pkg|
+            [pkg, *pkg.children_packages]
+          end.uniq
+        end
 
         def diagrams
           []
