@@ -99,6 +99,50 @@ RSpec.describe Ea::Qea::Factory::ClassTransformer do
       expect(result.attributes.first.name).to eq("firstName")
     end
 
+    it "keeps association roles out of the class attributes", :aggregate_failures do
+      ea_obj = Ea::Qea::Models::EaObject.new(
+        ea_object_id: 1,
+        object_type: "Class",
+        name: "Person",
+        ea_guid: "{PERSON-GUID}"
+      )
+      target = Ea::Qea::Models::EaObject.new(
+        ea_object_id: 2,
+        object_type: "Class",
+        name: "Building",
+        ea_guid: "{BUILDING-GUID}"
+      )
+      ea_conn = Ea::Qea::Models::EaConnector.new(
+        connector_id: 1,
+        connector_type: "Association",
+        ea_guid: "{ASSOC-GUID}",
+        start_object_id: 1,
+        end_object_id: 2,
+        sourcerole: "owner",
+        destrole: "property",
+        sourcecard: "1",
+        destcard: "0..*",
+        notes: "Ownership relationship"
+      )
+      ea_attr = Ea::Qea::Models::EaAttribute.new(
+        id: 1,
+        ea_object_id: 1,
+        name: "firstName",
+        type: "String",
+        scope: "Private",
+        pos: 0
+      )
+
+      database.add_collection(:objects, [ea_obj, target])
+      database.add_collection(:connectors, [ea_conn])
+      database.add_collection(:attributes, [ea_attr])
+
+      result = transformer.transform(ea_obj)
+
+      expect(result.attributes.map(&:name)).to eq(["firstName"])
+      expect(result.associations.map(&:member_end_attribute_name)).to include("property")
+    end
+
     it "loads and transforms operations", :aggregate_failures do
       ea_obj = Ea::Qea::Models::EaObject.new(
         ea_object_id: 1,

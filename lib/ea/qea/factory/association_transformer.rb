@@ -45,9 +45,10 @@ module Ea
               )
             end
 
-            # Map definition/notes
-            assoc.definition = normalize_note(ea_connector.notes) unless
-              ea_connector.notes.nil? || ea_connector.notes.empty?
+            # Map definition/notes — the member end's own note stands
+            # ahead of the connector's, as the XMI route reads them.
+            definition = association_definition(ea_connector)
+            assoc.definition = definition if definition
 
             # Map stereotype
             assoc.stereotype = [ea_connector.stereotype] if ea_connector.stereotype && !ea_connector.stereotype.empty?
@@ -58,6 +59,17 @@ module Ea
         end
 
         private
+
+        # The row's definition: the note on the member end — the connector
+        # target — else the connector's own note.
+        def association_definition(ea_connector)
+          [ea_connector.destrolenote, ea_connector.notes].each do |note|
+            next if note.nil? || note.strip.empty?
+
+            return normalize_note(note)
+          end
+          nil
+        end
 
         # Find object by ID
         # @param object_id [Integer] Object ID

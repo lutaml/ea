@@ -61,6 +61,34 @@ RSpec.describe Ea::Qea::Factory::AssociationTransformer do
       expect(result.definition).to eq("Ownership relationship")
     end
 
+    it "prefers the member end's role note as the definition" do
+      ea_conn = Ea::Qea::Models::EaConnector.new(
+        connector_type: "Association",
+        start_object_id: 10,
+        end_object_id: 20,
+        destrolenote: "Role note",
+        notes: "Connector note"
+      )
+
+      result = transformer.transform(ea_conn)
+
+      expect(result.definition).to eq("Role note")
+    end
+
+    it "falls back to the connector note when the role note is blank" do
+      ea_conn = Ea::Qea::Models::EaConnector.new(
+        connector_type: "Association",
+        start_object_id: 10,
+        end_object_id: 20,
+        destrolenote: "   ",
+        notes: "Connector note"
+      )
+
+      result = transformer.transform(ea_conn)
+
+      expect(result.definition).to eq("Connector note")
+    end
+
     it "builds cardinality for source end", :aggregate_failures do
       ea_conn = Ea::Qea::Models::EaConnector.new(
         connector_type: "Association",
