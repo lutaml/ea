@@ -12,8 +12,10 @@ module Ea
     # anything else sees it. The declared encoding is honoured instead, and
     # the text is handed on as UTF-8 whether the file declared UTF-8 or not.
     module SourceText
-      # `<?xml version='1.0' encoding='windows-1252' ?>`
-      DECLARED_ENCODING = /<\?xml\s[^>]*?encoding\s*=\s*["']([^"']+)["']/
+      # The XML declaration opens the export and ends at its first `?>`;
+      # only its leading bytes are inspected — the encoding sniff never
+      # scans document content.
+      DECLARATION_LIMIT = 1024
 
       # A byte the declared encoding does not define — the five codes
       # windows-1252 leaves unassigned, for instance — has no character to
@@ -43,12 +45,40 @@ module Ea
       # @return [Encoding, nil] the declared encoding, nil when the
       #   declaration names none this Ruby knows
       def declared_encoding(bytes)
-        name = DECLARED_ENCODING.match(bytes)&.captures&.first
+        name = declared_encoding_name(bytes)
         return nil unless name
 
         Encoding.find(name)
       rescue ArgumentError
         nil
+      end
+
+      # The value of the declaration's `encoding` pseudo-attribute, read
+      # off the declaration alone (no pattern over the document content).
+      #
+      # @param bytes [String] the export's raw bytes
+      # @return [String, nil] the encoding name as written
+      def declared_encoding_name(bytes)
+        head = bytes.byteslice(0, DECLARATION_LIMIT) || bytes
+        return nil unless head.start_with?("<?xml")
+
+        declaration_end = head.index("?>")
+        return nil unless declaration_end
+
+        declaration = head[0, declaration_end]
+        index = declaration.index("encoding")
+        return nil unless index
+
+        rest = declaration[(index + "encoding".size)..]
+        equals = rest.index("=")
+        return nil unless equals
+
+        quoted = rest[(equals + 1)..].lstrip
+        quote = quoted[0]
+        return nil unless quote == '"' || quote == "'"
+
+        closing = quoted.index(quote, 1)
+        closing && closing > 1 ? quoted[1...closing] : nil
       end
     end
   end

@@ -50,3 +50,17 @@ RSpec.describe Ea::Xmi::Parser do
     expect(utf8.definition).to include("“proprietory”")
   end
 end
+
+RSpec.describe Ea::Xmi::SourceText do
+  it "reads the declared encoding off the XML declaration alone" do
+    bytes = '<?xml version="1.0" encoding="windows-1252"?><x/>'.b
+
+    expect(described_class.declared_encoding_name(bytes)).to eq("windows-1252")
+  end
+
+  it "ignores an encoding mention past the declaration" do
+    bytes = '<?xml version="1.0"?><x><?xml encoding="windows-1252"?></x>'.b
+
+    expect(described_class.declared_encoding_name(bytes)).to be_nil
+  end
+end
