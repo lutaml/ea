@@ -8,23 +8,22 @@ module Ea
       # Plain text from a note field as a QEA stores it. EA's note editor
       # is HTML-aware, so the database carries a note's text HTML-escaped:
       # an OCL body reads `inv: list-&gt;size() = 16`, an ampersand `&amp;`.
-      # An export hands the same note to the XMI route already decoded by
-      # the XML parser; a row read straight from the database is not.
-      #
-      # Every QEA note path — a class's definition, an attribute's, a
-      # role's, a constraint's OCL body, a package's description — reads
-      # through here, so a definition reaches a table as its author wrote
-      # it whichever route read the model.
+      # An XMI export encodes the same text one XML layer further and the
+      # XML parser decodes it back to this exact encoded text, so normal
+      # notes keep their entities. Constraint text is unescaped instead,
+      # as OwnedRuleReader unescapes owned-rule bodies on the XMI route.
       module NoteText
         module_function
 
         # @param text [String, nil] a QEA note field: RTF when styled,
         #   HTML-escaped otherwise
+        # @param decode_entities [Boolean] unescape HTML entities
         # @return [String, nil] plain text with Unix line endings, or nil
-        def normalize(text)
+        def normalize(text, decode_entities: false)
           return nil if text.nil?
 
-          Ea::Rules::NoteText.normalize(decode(Ea::Rtf.to_text(text)))
+          normalized = Ea::Rules::NoteText.normalize(Ea::Rtf.to_text(text))
+          decode_entities ? decode(normalized) : normalized
         end
 
         # @param text [String, nil] a note's plain text

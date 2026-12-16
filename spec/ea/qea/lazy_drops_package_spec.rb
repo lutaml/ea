@@ -55,10 +55,10 @@ RSpec.describe "QEA lazy package stereotype" do
     expect(package_named("CityObjectGroup").stereotype).to eq(whole.stereotype.first)
   end
 
-  it "decodes the package note's entities as the definition" do
+  it "keeps the package note's entities as the XMI route reads them" do
     citygml = package_named("CityGML")
 
-    expect(citygml.definition).to eq("Core & thematic modules")
+    expect(citygml.definition).to eq("Core &amp; thematic modules")
   end
 
   it "serves the package's xmi id alongside its name" do

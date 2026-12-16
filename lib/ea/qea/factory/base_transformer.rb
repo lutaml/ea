@@ -111,11 +111,16 @@ module Ea
         # otherwise) to normalized plain text, stripped as the XMI parser
         # reads it (a plain note's trailing newline otherwise separates a
         # table row directive from its cell and the directive renders as
-        # text)
+        # text). Entities stay encoded, matching the XMI documentation
+        # value; only constraint text is decoded (OwnedRuleReader does
+        # the equivalent unescape for owned rules).
         # @param text [String, nil] a QEA note field
+        # @param decode_entities [Boolean] unescape HTML entities
         # @return [String, nil] plain text with Unix line endings
-        def normalize_note(text)
-          Ea::Qea::Rules::NoteText.normalize(text)
+        def normalize_note(text, decode_entities: false)
+          Ea::Qea::Rules::NoteText.normalize(
+            text, decode_entities: decode_entities
+          )
         end
 
         # Find object by ID
@@ -137,17 +142,15 @@ module Ea
           TaggedValueTransformer.new(database).transform_collection(ea_tags)
         end
 
-        # Load and transform attributes for an object, in the order EA's
-        # XMI export writes them: by name, case-insensitive.
+        # Load and transform attributes for an object, in the model's
+        # stored position order (t_attribute.Pos), ties by name.
         # @param object_id [Integer] Object ID
         # @return [Array<Lutaml::Uml::TopElementAttribute>] UML attributes
         def load_attributes(object_id)
           return [] if object_id.nil?
 
           ea_attributes = database.attributes_for_object(object_id)
-                                  .sort_by do |a|
-            [a.name.to_s.downcase, a.name.to_s]
-          end
+                                  .sort_by { |a| Ea::Rules::AttributeOrder.key(a) }
           AttributeTransformer.new(database).transform_collection(ea_attributes)
         end
 

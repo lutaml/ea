@@ -148,7 +148,7 @@ RSpec.describe "QEA lazy drops: class constraints" do
     expect(rendered).not_to include("&gt;")
   end
 
-  it "decodes the entities of a class definition" do
-    expect(klass_drop("CityObjectGroup").definition).to eq("An aggregation of city objects > one.")
+  it "keeps the entities of a class definition as the XMI route reads them" do
+    expect(klass_drop("CityObjectGroup").definition).to eq("An aggregation of city objects &gt; one.")
   end
 end

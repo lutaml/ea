@@ -36,8 +36,12 @@ module Ea
 
           fields = {
             name: constraint_name(ea_constraint),
-            body: normalize_note(ea_constraint.constraint),
-            definition: normalize_note(ea_constraint.notes),
+            body: normalize_note(
+              ea_constraint.constraint, decode_entities: true
+            ),
+            definition: normalize_note(
+              ea_constraint.notes, decode_entities: true
+            ),
             type: ea_constraint.constraint_type,
             weight: ea_constraint.weight&.to_s,
             status: ea_constraint.status
@@ -56,7 +60,7 @@ module Ea
         # @param ea_constraint [Models::EaObjectConstraint] EA constraint
         # @return [String, nil] Constraint name
         def constraint_name(ea_constraint)
-          name = normalize_note(ea_constraint.constraint)
+          name = normalize_note(ea_constraint.constraint, decode_entities: true)
           return name if name && !name.empty?
 
           "constraint_#{ea_constraint.constraint_id}" if ea_constraint.constraint_id

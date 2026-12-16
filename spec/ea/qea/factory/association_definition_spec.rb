@@ -34,13 +34,13 @@ RSpec.describe "QEA association row definitions" do
   it "prefers the member end's note over the connector's" do
     row = row_named(klass_named("CityObjectGroup"), "parent")
 
-    expect(row.definition).to eq("Belongs to > one group.")
+    expect(row.definition).to eq("Belongs to &gt; one group.")
   end
 
   it "falls back to the connector's note when the end carries none" do
     row = row_named(klass_named("ImplicitGeometry"), "referencePoint")
 
-    expect(row.definition).to eq("Relates to a 3D Point geometry & its srs.")
+    expect(row.definition).to eq("Relates to a 3D Point geometry &amp; its srs.")
   end
 
   it "lays no definition where neither carries a note" do
@@ -53,7 +53,7 @@ RSpec.describe "QEA association row definitions" do
     row = row_named(klass_named("Node"), "group")
 
     expect(row.member_end).to eq("CityObjectGroup")
-    expect(row.definition).to eq("The > one group it belongs to.")
+    expect(row.definition).to eq("The &gt; one group it belongs to.")
   end
 
   # A role's attribute row is a property of the class, and the XMI route
@@ -67,17 +67,17 @@ RSpec.describe "QEA association row definitions" do
     expect(attributes["groupMember"]).to be_nil
   end
 
-  it "decodes the entities of the connector note an attribute row carries" do
+  it "keeps the entities of the connector note an attribute row carries" do
     attribute = klass_named("ImplicitGeometry").generalization.assoc_props
                                           .find { |attr| attr.name == "referencePoint" }
 
-    expect(attribute.definition).to eq("Relates to a 3D Point geometry & its srs.")
+    expect(attribute.definition).to eq("Relates to a 3D Point geometry &amp; its srs.")
   end
 
-  it "decodes the entities of an end's note" do
+  it "keeps the entities of an end's note" do
     row = row_named(klass_named("CityObjectGroup"), "relatedTo")
 
-    expect(row.definition).to eq("Relates other city objects -> to the city object & back.")
+    expect(row.definition).to eq("Relates other city objects -&gt; to the city object &amp; back.")
   end
 
   # The two lookups the XMI-shaped readers compose the same way: an
@@ -92,7 +92,7 @@ RSpec.describe "QEA association row definitions" do
 
     expect(lookup.fetch_definition_node_value(parity_xmi_id("K", 55), "target")).to be_nil
     expect(lookup.lookup_assoc_def(parity_xmi_id("K", 55)))
-      .to eq("Relates to a 3D Point geometry & its srs.")
+      .to eq("Relates to a 3D Point geometry &amp; its srs.")
     expect(lookup.fetch_definition_node_value(parity_xmi_id("K", 55), "source")).to be_nil
   end
 end

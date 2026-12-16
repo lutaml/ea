@@ -63,11 +63,21 @@ module Ea
             id: normalize_guid_to_xmi_src_dst_format(
               association_xmi_id, "EAID", is_src
             ),
-            cardinality: build_cardinality(cardinality)
+            cardinality: build_attribute_cardinality(cardinality)
           )
         end
 
         private
+
+        # The bounds EA's XMI export writes on a classifier's
+        # ownedAttribute for a role: a range as written, a bare value as
+        # N..N, and a bare `*` as an upper-only `*` (0..*).
+        def build_attribute_cardinality(cardinality_str)
+          bounds = Ea::Qea::Rules::Cardinality.parse(cardinality_str)
+          Lutaml::Uml::Cardinality.instantiate(
+            min: bounds[:min], max: bounds[:max]
+          )
+        end
 
         # The role a class lists for an association is the one at the far
         # end — its own property, named by the connector's destination role

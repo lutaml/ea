@@ -14,7 +14,7 @@ RSpec.describe Ea::Qea::Factory::GeneralizationBuilder do
   end
 
   describe "the inherited attribute order" do
-    it "keeps the name order EA's XMI export writes" do
+    it "keeps the model's position order" do
       klass = Ea::Qea::Models::EaObject.new(
         ea_object_id: 10, name: "Zebra", object_type: "Class",
         ea_guid: "{ZEBRA-GUID}", note: "A zebra.", package_id: 0
@@ -23,7 +23,6 @@ RSpec.describe Ea::Qea::Factory::GeneralizationBuilder do
         connector_id: 1, connector_type: "Generalization",
         start_object_id: 10, end_object_id: 99
       )
-      # Attribute names, deliberately not the model's position order
       attrs = [ea_attribute(1, "zeta", 0), ea_attribute(2, "alpha", 1),
                ea_attribute(3, "mid", 2)]
 
@@ -39,7 +38,7 @@ RSpec.describe Ea::Qea::Factory::GeneralizationBuilder do
 
       expect(generalization).not_to be_nil
       expect(generalization.general_attributes.map(&:name))
-        .to eq %w[alpha mid zeta]
+        .to eq %w[zeta alpha mid]
     end
   end
 end

@@ -38,11 +38,24 @@ module Ea
           tagged = load_tagged_values(ea_object.ea_guid)
           tagged += load_object_properties(ea_object.ea_object_id)
           {
-            attributes: load_attributes(ea_object.ea_object_id),
+            attributes: load_class_attributes(ea_object),
             operations: load_operations(ea_object.ea_object_id),
             constraints: load_constraints(ea_object.ea_object_id),
             tagged_values: tagged
           }
+        end
+
+        # A class's own attributes plus its association-role property
+        # rows, which EA's XMI export writes as ownedAttributes and the
+        # drop's `owned_attributes` exposes.
+        def load_class_attributes(ea_object)
+          gen_builder = GeneralizationBuilder.new(database)
+          assoc_builder = AssociationBuilder.new(database)
+          attrs = load_attributes(ea_object.ea_object_id)
+          assoc_attrs = gen_builder.convert_to_top_element_attributes(
+            assoc_builder.load_association_attributes(ea_object.ea_object_id)
+          )
+          attrs + assoc_attrs
         end
 
         # A class's relationships: the generalization its table reads the
@@ -67,8 +80,6 @@ module Ea
           }
         end
 
-        # The class's own attributes; association ends stand in its
-        # `associations` rows, as the XMI route lists them.
         def build_stereotypes(ea_object)
           stereotypes = []
           add_direct_stereotype(stereotypes, ea_object)

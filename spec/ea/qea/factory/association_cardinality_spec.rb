@@ -4,10 +4,11 @@ require "spec_helper"
 
 # An association role's bounds reach a table twice — as the class's
 # association row (`member_end_cardinality`) and as the role's attribute
-# row among the class's attributes — and on a data type through its own
-# association transformer. Each reads the connector end's free-text
-# multiplicity, and each must read it as the XMI route does: a bare `1`
-# is exactly one, a bare `*` the mandatory many `1..*`.
+# row among the class's attributes. The association row reads the
+# connector end's multiplicity with Ea::Rules::EndMultiplicity; the
+# attribute row reads it as EA's XMI export writes the classifier's
+# ownedAttribute: a range as written, a bare value as N..N, and a bare
+# `*` as an upper-only `*` (0..*).
 RSpec.describe "QEA association cardinality parity" do
   let(:database) { build_parity_database }
   let(:builder) { Ea::Qea::Factory::AssociationBuilder.new(database) }
@@ -48,13 +49,13 @@ RSpec.describe "QEA association cardinality parity" do
     expect(role_row(klass_named("ImplicitGeometry"), "ade").member_end_cardinality).to be_nil
   end
 
-  it "gives the role's attribute row the same bounds as its association row" do
+  it "gives the role's attribute row the bounds the XMI ownedAttribute carries" do
     attributes = klass_named("CityObjectGroup").generalization.assoc_props
     rows = attributes.to_h { |attr| [attr.name, bounds(attr.cardinality)] }
 
-    expect(rows["groupMember"]).to eq(%w[1 *])
+    expect(rows["groupMember"]).to eq(%w[0 *])
     expect(rows["parent"]).to eq(%w[0 1])
-    expect(rows["relatedTo"]).to eq(%w[1 *])
+    expect(rows["relatedTo"]).to eq(%w[0 *])
   end
 
   it "reads the same bounds for the end a data type's association lays" do
