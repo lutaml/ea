@@ -53,7 +53,7 @@ RSpec.describe Ea::Qea::Factory::BaseTransformer do
         expect(transformer.load_attributes(999)).to eq([])
       end
 
-      it "orders by name as EA's XMI export writes them" do
+      it "orders by position, ties by name" do
         attrs = [
           Ea::Qea::Models::EaAttribute.new(
             id: 2, ea_object_id: 7, name: "length", pos: 2,
@@ -71,7 +71,7 @@ RSpec.describe Ea::Qea::Factory::BaseTransformer do
         db = build_test_database(attributes: attrs)
 
         expect(described_class.new(db).load_attributes(7).map(&:name))
-          .to eq %w[bridgeType length material]
+          .to eq %w[material bridgeType length]
       end
     end
 

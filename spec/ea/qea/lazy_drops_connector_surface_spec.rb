@@ -69,11 +69,11 @@ RSpec.describe "QEA lazy drops: association connector surface" do
     expect(connector.target.name).to eq("ade")
   end
 
-  it "decodes the HTML entities of an end's note" do
+  it "keeps the HTML entities of an end's note as the XMI route reads them" do
     connector = association_row(klass_drop("CityObjectGroup"), "relatedTo").connector
 
     expect(connector.target.documentation)
-      .to eq("Relates other city objects -> to the city object & back.")
+      .to eq("Relates other city objects -&gt; to the city object &amp; back.")
   end
 
   it "serves the end element's stereotype" do
@@ -156,12 +156,12 @@ RSpec.describe "QEA lazy drops: association connector surface" do
 
     expect(rendered).not_to include("Liquid error")
     expect(rendered).to include("source:group [*]")
-    expect(rendered).to include("The > one group it belongs to.")
+    expect(rendered).to include("The &gt; one group it belongs to.")
     expect(rendered).to include("CityObjectGroup")
     expect(rendered).to include("(none)")
     expect(rendered).to include("target:parent [0..1]")
     expect(rendered).to include("Node")
-    expect(rendered).to include("Belongs to > one group.")
+    expect(rendered).to include("Belongs to &gt; one group.")
   end
 
   it "lists a class's superclasses through the template's inheritance filter" do

@@ -99,7 +99,7 @@ RSpec.describe Ea::Qea::Factory::ClassTransformer do
       expect(result.attributes.first.name).to eq("firstName")
     end
 
-    it "keeps association roles out of the class attributes", :aggregate_failures do
+    it "includes association roles in the class attributes", :aggregate_failures do
       ea_obj = Ea::Qea::Models::EaObject.new(
         ea_object_id: 1,
         object_type: "Class",
@@ -139,7 +139,7 @@ RSpec.describe Ea::Qea::Factory::ClassTransformer do
 
       result = transformer.transform(ea_obj)
 
-      expect(result.attributes.map(&:name)).to eq(["firstName"])
+      expect(result.attributes.map(&:name)).to eq(%w[firstName property])
       expect(result.associations.map(&:member_end_attribute_name)).to include("property")
     end
 
