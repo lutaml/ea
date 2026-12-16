@@ -55,7 +55,7 @@ Gem::Specification.new do |spec|
   # document through it; moxml declares no adapter dependencies, so
   # the leptris gem is ours to pin.
   spec.add_dependency "leptris", "~> 1.9.455"
-  spec.add_dependency "moxml", "~> 0.6.28"
+  spec.add_dependency "moxml", "~> 0.6.55"
   spec.add_dependency "thor", "~> 1.5.0"
   spec.add_dependency "xmi", "~> 0.7.5"
 
