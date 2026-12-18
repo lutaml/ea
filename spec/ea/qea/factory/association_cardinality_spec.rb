@@ -30,9 +30,9 @@ RSpec.describe "QEA association cardinality parity" do
     database.connectors.find { |conn| conn.connector_id == id }
   end
 
-  it "reads a bare * on a role's member end as the mandatory many 1..*" do
+  it "reads a bare * on a role's member end as unbounded 0..*" do
     expect(bounds(role_row(klass_named("CityObjectGroup"), "groupMember").member_end_cardinality))
-      .to eq(%w[1 *])
+      .to eq(%w[0 *])
   end
 
   it "reads a bare 1 as exactly one, not as optional" do
@@ -62,14 +62,14 @@ RSpec.describe "QEA association cardinality parity" do
     association = Ea::Qea::Factory::AssociationTransformer.new(database)
                                                    .transform(connector(51))
 
-    expect(bounds(association.member_end_cardinality)).to eq(%w[1 *])
+    expect(bounds(association.member_end_cardinality)).to eq(%w[0 *])
   end
 
-  it "reads an owner end's bare * as the mandatory many too" do
+  it "reads an owner end's bare * as unbounded too" do
     association = Ea::Qea::Factory::AssociationTransformer.new(database)
                                                    .transform(connector(55))
 
-    expect(bounds(association.owner_end_cardinality)).to eq(%w[1 *])
+    expect(bounds(association.owner_end_cardinality)).to eq(%w[0 *])
     expect(bounds(association.member_end_cardinality)).to eq(%w[1 1])
   end
 

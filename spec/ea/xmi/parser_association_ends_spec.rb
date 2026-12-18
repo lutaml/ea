@@ -66,7 +66,7 @@ RSpec.describe Ea::Xmi::Parser do
 
     expect(rows).to contain_exactly(
       ["peer", "Peer", "1", "1"],
-      ["relatedTo", "Owner", "1", "*"]
+      ["relatedTo", "Owner", "0", "*"]
     )
   end
 end
