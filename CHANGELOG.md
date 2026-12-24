@@ -182,7 +182,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Ea::Codegen` — speculative. We don't know what EA's actual
   codegen does, so building our own was wrong.
 - Plugin system TODO — not needed.
-- Liquid template integration TODO — `lutaml-model` already
+- Liquid template integration TODO — `lutaml` already
   supports liquid drops natively.
 
 ### Fixed

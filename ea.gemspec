@@ -43,7 +43,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "rubyzip", "~> 3.7.1"
   spec.add_dependency "sqlite3", "~> 2.10.2"
   # xmi 0.7.0 added nestedClassifier support and lowerValue-first
-  # ordering; 0.7.2 additionally constrains lutaml-model below
+  # ordering; 0.7.2 additionally constrains lutaml below
   # 0.8.20, where Sparx type refs are silently dropped. 0.7.5 split
   # OwnedParameter's type into namespace-disjoint slots — the
   # exporter writes the classifier to classifier_type, which does

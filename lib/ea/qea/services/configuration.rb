@@ -8,7 +8,7 @@ module Ea
     module Services
       # Configuration service loads and provides configuration from YAML file.
       #
-      # This service uses lutaml-model for YAML parsing and provides access to
+      # This service uses lutaml for YAML parsing and provides access to
       # QEA schema configuration including table definitions, type mappings,
       # and transformation rules.
       #

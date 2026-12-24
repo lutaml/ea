@@ -7,7 +7,7 @@ module Ea
     # Supports two EA MDG file formats:
     #
     #   1. **MDG.Technology format** (root: `<MDG.Technology>`) —
-    #      Parsed via lutaml-model XML mapping (Ea::Mdg::Xml::*).
+    #      Parsed via lutaml XML mapping (Ea::Mdg::Xml::*).
     #      Carries UMLProfile elements with Stereotype definitions
     #      and their tagged-value specs. Example: CityGML MDG.
     #
@@ -53,7 +53,7 @@ module Ea
           (stripped.start_with?("<?xml") && xml.include?("<MDG.Technology"))
       end
 
-      # ---- MDG.Technology format (lutaml-model) ----
+      # ---- MDG.Technology format (lutaml) ----
 
       def build_from_mdg_technology
         # The model is read once, never written back; skipping the
@@ -103,7 +103,7 @@ module Ea
       end
 
       # ---- XMI format ----
-      # XMI files use UML 1.3 namespace elements. Full lutaml-model
+      # XMI files use UML 1.3 namespace elements. Full lutaml
       # XML mapping for the UML namespace schema is a follow-up
       # task. For now, XMI parsing returns an empty Document with
       # just the technology name extracted from the root package.

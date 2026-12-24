@@ -5,7 +5,7 @@ module Ea
     # Loads theme YAML files into Ea::Theme::Definition.
     #
     # The YAML wire shape is parsed by {ThemeDocument} through
-    # lutaml-model mappings (group classes declared under Definition);
+    # lutaml mappings (group classes declared under Definition);
     # this loader flattens the parsed groups into Definition
     # constructor arguments, applying the same group coalescing
     # defaults the renderer contract has always used.

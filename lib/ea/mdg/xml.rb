@@ -4,7 +4,7 @@ require "lutaml/model"
 
 module Ea
   module Mdg
-    # lutaml-model classes for the EA MDG.Technology XML format.
+    # lutaml classes for the EA MDG.Technology XML format.
     # These are the deserialization models — use `from_xml` on
     # MdgTechnology to parse an MDG.Technology file.
     module Xml

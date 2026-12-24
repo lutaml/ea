@@ -7,7 +7,7 @@ module Ea
     module Validation
       # Represents a single validation message with severity, category, and
       # context information. Serialization (hash/JSON, with nil optional
-      # fields omitted) is declared through lutaml-model mappings.
+      # fields omitted) is declared through lutaml mappings.
       #
       # @example Creating an error message
       #   message = ValidationMessage.new(

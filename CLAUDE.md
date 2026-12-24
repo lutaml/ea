@@ -16,7 +16,7 @@ usable standalone — `lutaml-uml` is an optional dependency for the UML bridge.
 
 **Dependency graph**:
 ```
-ea (standalone — lutaml-model, lutaml-path, sqlite3, rubyzip, xmi, nokogiri, liquid, thor)
+ea (standalone — lutaml, lutaml-path, sqlite3, rubyzip, xmi, nokogiri, liquid, thor)
   └── [optional, dev] lutaml-uml (for Ea::Bridge::* → Lutaml::Uml::Document)
 
 lutaml-uml (UML metamodel + UmlRepository + SPA — no dependency on ea)

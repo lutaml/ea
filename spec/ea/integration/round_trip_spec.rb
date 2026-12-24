@@ -26,26 +26,26 @@ RSpec.describe "Round-trip stability" do
     expect(xmi).to include("</xmi:XMI>")
   end
 
-  it "lutaml-model to_hash round-trips for EaObject" do
+  it "lutaml to_hash round-trips for EaObject" do
     obj = db.collections[:objects].first
     hash = obj.to_hash
     expect(hash).to be_a(Hash)
     expect(hash["name"]).to eq(obj.name)
   end
 
-  it "lutaml-model to_hash round-trips for EaAttribute" do
+  it "lutaml to_hash round-trips for EaAttribute" do
     attr = db.collections[:attributes].first
     hash = attr.to_hash
     expect(hash["name"]).to eq(attr.name)
   end
 
-  it "lutaml-model to_hash round-trips for EaPackage" do
+  it "lutaml to_hash round-trips for EaPackage" do
     pkg = db.collections[:packages].first
     hash = pkg.to_hash
     expect(hash["name"]).to eq(pkg.name)
   end
 
-  it "lutaml-model to_hash round-trips for EaConnector" do
+  it "lutaml to_hash round-trips for EaConnector" do
     conn = db.collections[:connectors]&.first
     skip "no connectors in fixture" unless conn
 
@@ -53,7 +53,7 @@ RSpec.describe "Round-trip stability" do
     expect(hash["name"]).to eq(conn.name) if conn.name
   end
 
-  it "lutaml-model to_hash round-trips for EaXref" do
+  it "lutaml to_hash round-trips for EaXref" do
     xref = db.collections[:xrefs]&.first
     skip "no xrefs in fixture" unless xref
 

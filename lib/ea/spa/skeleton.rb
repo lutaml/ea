@@ -2,7 +2,7 @@
 
 module Ea
   module Spa
-    # Top-level SPA skeleton. Plain Struct (not a lutaml-model
+    # Top-level SPA skeleton. Plain Struct (not a lutaml
     # type) because it's a thin transport wrapper around typed
     # sub-objects (PackageTree, SkeletonEntry) plus a raw metadata
     # hash extracted from the model.

@@ -70,7 +70,7 @@ RSpec.describe "MDG.Technology format parsing" do
 
     it "extracts stereotypes from the first UMLProfile" do
       # ISO 19103 MDG places some UMLProfile elements outside
-      # <UMLProfiles> as root-level siblings. lutaml-model only
+      # <UMLProfiles> as root-level siblings. lutaml only
       # reads those inside <UMLProfiles>; the standalone diagram
       # profiles are a follow-up enhancement.
       expect(doc.stereotypes.size).to be >= 11
@@ -85,7 +85,7 @@ RSpec.describe "MDG.Technology format parsing" do
   describe "format auto-detection" do
     it "parses XMI format without raising" do
       # XMI format returns a placeholder Document; full XMI parsing
-      # via lutaml-model is a follow-up task.
+      # via lutaml is a follow-up task.
       xmi = %(<XMI xmlns:UML="omg.org/UML1.3"><XMI.content></XMI.content></XMI>)
       doc = Ea::Mdg::Loader.from_xml(xmi).document
       expect(doc.technology_name).to eq("Unknown")

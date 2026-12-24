@@ -156,14 +156,14 @@ RSpec.describe Ea::Transformers::QeaToXmi::ProfileSerializer do
   end
 
   describe "Lutaml::Model::GlobalRegister integration" do
-    it "registers the MDG with lutaml-model when registered with Ea::Mdg::Registry" do
+    it "registers the MDG with lutaml when registered with Ea::Mdg::Registry" do
       # The registry fixture already registered CityGML
       found = Lutaml::Model::GlobalRegister.lookup(:ea_mdg_citygml)
       expect(found).not_to be_nil
       expect(found.id).to eq(:ea_mdg_citygml)
     end
 
-    it "unregisters from lutaml-model when removed from Ea::Mdg::Registry" do
+    it "unregisters from lutaml when removed from Ea::Mdg::Registry" do
       registry.unregister("CityGML")
       expect(Lutaml::Model::GlobalRegister.lookup(:ea_mdg_citygml)).to be_nil
     end
