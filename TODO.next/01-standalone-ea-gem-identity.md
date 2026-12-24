@@ -23,7 +23,7 @@ dependency chain they don't need.
 ### Why `ea`, not `lutaml-ea`
 
 The `lutaml-` prefix is for gems that define the Lutaml core model:
-- `lutaml-model` — the serialization framework
+- `lutaml` — the serialization framework
 - `lutaml-uml` — the UML metamodel
 - `lutaml-lml` — the LML DSL
 

@@ -1,4 +1,4 @@
-# 09 - Fix ea gemspec: optional lutaml-uml, missing lutaml-model/lutaml-path
+# 09 - Fix ea gemspec: optional lutaml-uml, missing lutaml/lutaml-path
 
 ## Status: DONE (2026-06-29)
 
@@ -14,7 +14,7 @@
    pulled in `lutaml-uml` (and its dep tree) even for users who only
    wanted QEA/XMI parsing.
 
-2. **`lutaml-model` and `lutaml-path` were undeclared.** Both are
+2. **`lutaml` and `lutaml-path` were undeclared.** Both are
    load-time requires in `lib/ea/`:
    - `lib/ea/qea/models.rb`, `base_model.rb`, `services/configuration.rb`,
      `lib/ea/transformations/configuration.rb` — `require "lutaml/model"`
@@ -23,7 +23,7 @@
      (`Lutaml::Path.parse(path)` for XMI path resolution)
 
    These were silently pulled in transitively via `lutaml-uml` →
-   `lutaml-path` and `lutaml-uml` → `lutaml-model`. Once `lutaml-uml`
+   `lutaml-path` and `lutaml-uml` → `lutaml`. Once `lutaml-uml`
    moved to dev-only, the transitive pull vanished and 11 specs failed
    with `LoadError: cannot load such file -- lutaml/path`.
 
@@ -31,7 +31,7 @@
 - Removed `spec.add_dependency "lutaml-uml"` from ea.gemspec.
 - Added `spec.add_development_dependency "lutaml-uml"` (needed for
   the spec suite's UML bridge tests).
-- Added `spec.add_dependency "lutaml-model"` (runtime).
+- Added `spec.add_dependency "lutaml"` (runtime).
 - Added `spec.add_dependency "lutaml-path"` (runtime).
 
 The Gemfile already declares `gem "lutaml-uml", path: "../lutaml-uml"`
@@ -42,7 +42,7 @@ suspenders.
 - `bundle exec rspec`: 1953 examples, 0 failures, 37 pending
   (unchanged from baseline)
 - `gem dependency ea` (after install) no longer pulls `lutaml-uml`
-- Standalone `ea` install correctly pulls `lutaml-model` and
+- Standalone `ea` install correctly pulls `lutaml` and
   `lutaml-path` as runtime deps
 
 ## Lesson

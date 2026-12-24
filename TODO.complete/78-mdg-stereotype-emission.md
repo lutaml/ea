@@ -13,7 +13,7 @@ zero extension properties, and zero extension ends for any model
 that used MDG stereotypes. This caused massive equivalence gaps
 (e.g., ArcGISWorkspace: 0/320 ownedAttribute, 0/37 ownedEnd).
 
-## Architecture (OCP via lutaml-model registers)
+## Architecture (OCP via lutaml registers)
 
 MDG technologies are runtime-swappable via {Ea::Mdg::Registry}.
 Each registered MDG is also registered with
