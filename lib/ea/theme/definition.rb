@@ -9,7 +9,7 @@ module Ea
     # marker geometry, etc. No renderer hardcodes appearance
     # numbers — every value comes from the active Definition.
     #
-    # The nested group classes below are lutaml-model Serializable:
+    # The nested group classes below are lutaml Serializable:
     # they are the declared wire shapes parsed by ThemeDocument from
     # config/themes/*.yml. Values are nil-able here — group-level
     # coalescing defaults are applied by the Loader when flattening

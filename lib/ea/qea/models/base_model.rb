@@ -37,7 +37,7 @@ module Ea
 
         # Create instance from database row hash.
         # Uses column_map for explicit mappings, falls back to lowercase.
-        # Hydrates through lutaml-model's fast bulk constructor
+        # Hydrates through lutaml's fast bulk constructor
         # (compiled per-attribute writers, no generic initialize walk);
         # row columns without a declared attribute — schema drift
         # between EA versions — are dropped, as the constructor path

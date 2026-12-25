@@ -9,7 +9,7 @@ module Ea
     # Theme files group values under keys (font/colors/strokes/…)
     # while Ea::Theme::Definition flattens them into constructor
     # arguments. This document parses the nested wire shape through
-    # lutaml-model mappings (see the group spec classes under
+    # lutaml mappings (see the group spec classes under
     # Definition); Loader flattens the parsed groups into Definition
     # arguments and applies the group coalescing defaults.
     class ThemeDocument < Lutaml::Model::Serializable

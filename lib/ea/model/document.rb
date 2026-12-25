@@ -4,7 +4,7 @@ module Ea
   module Model
     # Discriminator → subclass maps for polymorphic Classifier and
     # Relationship collections. Defined here (rather than autoloaded)
-    # because lutaml-model needs them at class-evaluation time, and
+    # because lutaml needs them at class-evaluation time, and
     # autoload only triggers on first constant reference.
     CLASSIFIER_POLYMORPHIC_MAP = {
       attribute: "modelKind",

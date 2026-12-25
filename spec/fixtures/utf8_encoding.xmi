@@ -5,7 +5,6 @@
 		<packagedElement xmi:type="uml:Package" xmi:id="EAPK_ROOT" name="Root">
 			<packagedElement xmi:type="uml:Class" xmi:id="EAID_ATLAS" name="MasterMap®"/>
 		</packagedElement>
-		</packagedElement>
 	</uml:Model>
 	<xmi:Extension extender="Enterprise Architect" extenderID="6.5">
 		<elements>

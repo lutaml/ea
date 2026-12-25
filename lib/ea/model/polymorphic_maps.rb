@@ -4,7 +4,7 @@ module Ea
   module Model
     # Polymorphic dispatch maps for collections that hold subclasses
     # of an abstract base. The discriminator field carries the
-    # concrete subclass name on every instance; lutaml-model uses
+    # concrete subclass name on every instance; lutaml uses
     # this map to pick the right class on deserialize.
     CLASSIFIER_POLYMORPHIC_MAP = {
       attribute: "modelKind",

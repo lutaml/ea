@@ -131,7 +131,7 @@ the `xmi` gem's typed models (`Xmi::Sparx::Root`, `Xmi::Uml::UmlModel`,
 
 The current implementation builds Sparx XMI through a hand-rolled
 `XmlBuilder` + `Writer` + 13 `Emitters` + `EmitterRegistry`. That layer
-exists because Sparx XMI uses a mixed-prefix style that lutaml-model's
+exists because Sparx XMI uses a mixed-prefix style that lutaml's
 default behavior doesn't produce (prefixed root `<uml:Model>`,
 unprefixed children `<packagedElement>`). The `XmlBuilder` works around
 this by using Nokogiri's low-level `Document#create_element` API and
@@ -147,7 +147,7 @@ emits the Sparx mixed-prefix style natively:
 - Calling `to_xml(use_prefix: true)` forces prefix format on the root
 
 With the xmi gem producing correct Sparx output via standard
-lutaml-model serialization, the custom XML construction layer has no
+lutaml serialization, the custom XML construction layer has no
 remaining purpose. Every byte it produces is something the xmi gem
 also produces from the same input.
 
@@ -156,13 +156,13 @@ also produces from the same input.
 - `lib/ea/transformers/qea_to_xmi/xml_builder.rb` — low-level Nokogiri
   wrapper with `method_missing` dynamic dispatch for arbitrary tag
   names. ~104 lines of XML plumbing that duplicates what the xmi
-  gem + lutaml-model already do.
+  gem + lutaml already do.
 - `lib/ea/transformers/qea_to_xmi/writer.rb` — XML shape primitives
   routing through the XmlBuilder. ~232 lines that re-express what
   `Xmi::Sparx::Root` already represents structurally.
 - `lib/ea/transformers/qea_to_xmi/emitter_registry.rb` — OCP registry
   pattern for emitter dispatch. ~49 lines. With xmi gem models, the
-  polymorphism lives in lutaml-model's polymorphic mapping, not in our
+  polymorphism lives in lutaml's polymorphic mapping, not in our
   code.
 - `lib/ea/transformers/qea_to_xmi/emitters/*` — 13 emitter classes
   (BaseEmitter, PackageEmitter, ClassEmitter, EnumerationEmitter,
@@ -229,9 +229,9 @@ Sparx XMI string
 ### Polymorphism / OCP
 
 The current emitter registry pattern (`EmitterRegistry.register(:kind,
-emitter_instance)`) is replaced by lutaml-model's polymorphic
+emitter_instance)`) is replaced by lutaml's polymorphic
 mapping on `PackagedElement.type`. When `PackagedElement.xmi.type ==
-"uml:Class"`, lutaml-model instantiates `Xmi::Uml::PackagedElement`
+"uml:Class"`, lutaml instantiates `Xmi::Uml::PackagedElement`
 with the right shape; when `xmi.type == "uml:Interface"`, it
 instantiates an interface model. We don't write a polymorphic switch
 — the framework does it.
@@ -250,7 +250,7 @@ the dispatch code".
   `t_connector.Start_Object_ID` → referenced EAID mapping at
   construction time.
 - No double-buffering or string concatenation in our code — let
-  lutaml-model handle the serialization.
+  lutaml handle the serialization.
 
 ### Code-quality rules (strict)
 
@@ -264,7 +264,7 @@ the dispatch code".
   the immediate parent namespace's file. Define new autoload entries
   in `ea/transformers/qea_to_xmi.rb` (the parent file).
 - **No hand-rolled `to_h`/`from_h`/`to_json`/`from_json` on models.**
-  All (de)serialization goes through lutaml-model. (We use the xmi
+  All (de)serialization goes through lutaml. (We use the xmi
   gem's models, which already follow this rule.)
 - **No `double()` in specs.** Use real `Xmi::Sparx::Root`,
   `Xmi::Uml::PackagedElement` instances. For raw test data, use

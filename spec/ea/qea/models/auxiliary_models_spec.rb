@@ -80,7 +80,7 @@ RSpec.describe "Ea::Qea auxiliary models (primary key + column map)" do
 
       it "builds an instance from a row hash" do
         # Construct a row from the column_map. Replace :ea_object_id
-        # with a placeholder so lutaml-model accepts it.
+        # with a placeholder so lutaml accepts it.
         row = column_map.transform_values do |val|
           val == :ea_object_id ? 42 : 1
         end

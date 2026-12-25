@@ -13,7 +13,7 @@ semantics.
 
 After the migration, the ea-side `boolean_from_flag` returning
 strings caused silent type coercion (Ruby `"true" == true` is
-false; lutaml-model was lenient but the type contract was wrong).
+false; lutaml was lenient but the type contract was wrong).
 
 ## Fix
 Return actual Ruby `true` / `false` (or `nil` when EA's field is
@@ -32,5 +32,5 @@ end
 - visibility_spec.rb: 6 examples pass with the new boolean contract.
 - Output `isAbstract="false"` count for basic.qea: 80 (one per
   Class). All emit as lowercase XSD booleans per the xmi gem's
-  lutaml-model :boolean type.
+  lutaml :boolean type.
 - Full qea_to_xmi suite passes (113 examples).

@@ -136,7 +136,7 @@ module Ea
 
       # Registers the MDG with Lutaml::Model::GlobalRegister under a
       # stable, namespaced id. The register holds no model classes
-      # directly (MDG stereotypes are domain concepts, not lutaml-model
+      # directly (MDG stereotypes are domain concepts, not lutaml
       # types), but the registration makes the MDG discoverable via
       # the framework's standard register API.
       def register_with_lutaml(technology_name, _document)

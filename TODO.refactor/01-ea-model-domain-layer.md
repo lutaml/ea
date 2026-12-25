@@ -52,7 +52,7 @@ format; consumers never know about a source format.
 ## Files
 
 - `lib/ea/model.rb` — namespace + autoloads
-- `lib/ea/model/base.rb` — `Ea::Model::Base` (lutaml-model subclass,
+- `lib/ea/model/base.rb` — `Ea::Model::Base` (lutaml subclass,
   common `id`, `name`, `qualified_name` attrs)
 - One file per type under `lib/ea/model/`
 - `spec/ea/model/*_spec.rb` — type-level specs
