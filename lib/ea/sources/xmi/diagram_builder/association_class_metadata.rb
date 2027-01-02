@@ -78,9 +78,14 @@ module Ea
           def scan_metadata
             data = { connectors: {}, proxies: {}, classes: [] }
             @capture = nil
+            namespaces = []
             # Single streaming pass over the XMI: reconstruct each
             # <element>/<connector>'s outer XML from the pull stream and
-            # parse it as a subtree for the attribute lookups below.
+            # parse it as a subtree for the attribute lookups below. A
+            # subtree inherits the namespace declarations in scope at its
+            # root (xmi:, uml:, ...), so re-declare them on the fragment:
+            # moxml's strict parser rejects unbound attribute prefixes
+            # such as xmi:idref.
             Leptris::XML::Pull.parse(File.read(@xmi_path)).each do |event|
               case event.type
               when :start_element
@@ -88,9 +93,15 @@ module Ea
                   @capture[:depth] += 1
                   @capture[:xml] << write_start(event)
                 elsif %w[element connector].include?(event.name)
-                  @capture = { kind: event.name, depth: 1, xml: +write_start(event) }
+                  @capture = {
+                    kind: event.name,
+                    depth: 1,
+                    xml: +write_start(event, inherited_namespaces(namespaces))
+                  }
                 end
+                namespaces.push(namespace_declarations(event))
               when :end_element
+                namespaces.pop
                 next unless @capture
 
                 @capture[:xml] << "</#{event.name}>"
@@ -114,11 +125,26 @@ module Ea
             buffer.encode("UTF-8", invalid: :replace, undef: :replace)
           end
 
-          def write_start(event)
-            attrs = (event.attrs || {}).map do |key, value|
+          def write_start(event, inherited = {})
+            attrs = (event.attrs || {}).merge(
+              inherited.reject { |key, _| event.attrs&.key?(key) }
+            )
+            rendered = attrs.map do |key, value|
               %( #{key}="#{escape_attribute(value)}")
             end.join
-            "<#{event.name}#{attrs}>"
+            "<#{event.name}#{rendered}>"
+          end
+
+          def namespace_declarations(event)
+            (event.attrs || {}).select do |key, _|
+              key == "xmlns" || key.start_with?("xmlns:")
+            end
+          end
+
+          def inherited_namespaces(scopes)
+            scopes.each_with_object({}) do |scope, merged|
+              merged.merge!(scope)
+            end
           end
 
           def escape_attribute(value)

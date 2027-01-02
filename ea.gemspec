@@ -39,7 +39,7 @@ Gem::Specification.new do |spec|
   # standalone (QEA, XMI, Diagram, Transformations). The optional
   # UML bridge (Ea::Qea.to_uml) lazy-requires `lutaml/uml` inside the
   # method body and raises a clear error if the gem is not installed.
-  spec.add_dependency "lutaml", "~> 0.12.48"
+  spec.add_dependency "lutaml", "~> 0.12"
   spec.add_dependency "rubyzip", "~> 3.7.1"
   spec.add_dependency "sqlite3", "~> 2.10.2"
   # xmi 0.7.0 added nestedClassifier support and lowerValue-first
@@ -54,7 +54,7 @@ Gem::Specification.new do |spec|
   # document through it; moxml declares no adapter dependencies, so
   # the leptris gem is ours to pin.
   spec.add_dependency "leptris", "~> 1.10.1"
-  spec.add_dependency "moxml", "~> 0.6.55"
+  spec.add_dependency "moxml", "~> 0.7"
   spec.add_dependency "thor", "~> 1.5.0"
   spec.add_dependency "xmi", "~> 0.7.5"
 
