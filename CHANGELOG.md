@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   histograms across all emitted text (was: first-text only), so a
   single wrong-size compartment fails the parity check (#54).
 
+### Changed
+- Dependencies: raise `moxml` to `~> 0.7` and `lutaml` to `~> 0.12`
+  (moxml 0.7.1, lutaml 0.12.90)
+
 ### Fixed
 - QEA diagram coordinates are now mirrored into EA's screen-down
   space at build time (stored t_diagramobjects rects are bottom-up;
