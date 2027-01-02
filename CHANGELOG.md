@@ -29,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (moxml 0.7.1, lutaml 0.12.90)
 
 ### Fixed
+- The streaming XMI metadata readers now carry the in-scope namespace
+  declarations (xmi:, uml:, ...) onto reconstructed `<connector>` /
+  `<element>` fragments, so moxml 0.7's strict parser no longer raises
+  `Moxml::ParseError` for unbound attribute prefixes such as `xmi:idref`.
 - QEA diagram coordinates are now mirrored into EA's screen-down
   space at build time (stored t_diagramobjects rects are bottom-up;
   EA's own published SVGs draw the mirrored view). Connector ports,
